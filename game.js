@@ -138,7 +138,7 @@ function shoot(f,spread=0,sp=19,big=1,pitchA=0){f.g.updateMatrixWorld(true);f.mu
 function stepFoes(dt){const live=S.mode==='play';let si=0;
   for(let i=foes.length-1;i>=0;i--){const f=foes[i],g=f.g,p=g.position;if(f.dead){foes.splice(i,1);continue;}
     if(f.in>0){f.in-=dt;if(f.in<=0)g.visible=true;continue;}
-    f.fl=Math.max(0,f.fl-dt*7);f.mat.emissive.setRGB(f.fl,f.fl*.45,f.fl*.15);f.hitCD-=dt;f.cd-=dt;
+    f.fl=Math.max(0,f.fl-dt*7);{const e=f.fl*(f.kind==='boss'?.16:.6);f.mat.emissive.setRGB(e,e*.3,e*.12);};f.hitCD-=dt;f.cd-=dt;
     if(si<26){O.position.set(p.x,f.kind==='sentry'?p.y+.02:.04,p.z);O.rotation.set(0,0,0);O.scale.setScalar(f.s*1.7);O.updateMatrix();shad.setMatrixAt(si++,O.matrix);}
     const dx=head.x-p.x,dz=head.z-p.z,d=Math.hypot(dx,dz)||.01;f.seeT-=dt;if(f.seeT<=0){f.seeT=.3;tv.set(p.x,p.y+1.5*f.s,p.z);f.see=f.kind==='boss'||los(tv,head);}
     p.x+=f.vx*dt;p.z+=f.vz*dt;f.vx*=1-dt*5;f.vz*=1-dt*5;let mv=0,tele=0;
@@ -203,7 +203,7 @@ const go=V(),gd=V(),q4=new THREE.Quaternion();
 function aim(){if(gun.parent!==camera){gu.muzzle.getWorldPosition(go);gu.muzzle.getWorldQuaternion(q4);gd.set(0,0,-1).applyQuaternion(q4);}else{camera.getWorldPosition(go);gd.copy(fwd);
     if((TOUCH||IN.pad||renderer.xr.isPresenting)){let b=null,bd=.9945;for(const f of foes)if(!f.dead&&f.in<=0){tv.copy(f.g.position);tv.y+=1.35*f.s;tv.sub(go);const l=tv.length();tv.divideScalar(l);const k=tv.dot(gd);if(k>bd&&l<60){bd=k;b=tv.clone();}}if(b)gd.copy(b);}}}
 function fire(){if(S.reT>0||S.fireCD>0)return;if(S.ammo<=0){reload();return;}if(S.fury<=0)S.ammo--;S.fireCD=.2;S.stats.shots++;aim();const h=cast(go,gd);gu.muzzle.getWorldPosition(tv);const t=trs[tn++%8];t.m.position.copy(tv);t.m.lookAt(h.p);t.m.scale.z=tv.distanceTo(h.p);t.t=.09;t.m.visible=true;
-  mf.visible=true;mf.rotation.z=R(0,6);flash.position.copy(tv);flash.intensity=34;S.flT=.06;gu.kick=1;fx.shot();buzz(gunH(),.8,60);sparks(tv,5,EM,3,.18,.1,0);puff(tv,1,.5,.35,.5,0x50585f,.25);
+  mf.visible=true;mf.rotation.z=R(0,6);flash.position.copy(tv).addScaledVector(gd,1.6);flash.intensity=9;S.flT=.06;gu.kick=1;fx.shot();buzz(gunH(),.8,60);sparks(tv,5,EM,3,.18,.1,0);puff(tv,1,.5,.35,.5,0x50585f,.25);
   if(h.k==='foe'){S.stats.hits++;hitFoe(h.f,34,'gun',h.p,h.head);}else if(h.k==='struct'){S.stats.hits++;hitStruct(h.s,34,h.p,'gun');}else if(h.k!=='sky'){sparks(h.p,8,EM,6,.35,.08);puff(h.p,2,1,.7,.7);chunk(h.p,3,ST,4,.05,2);}if(S.ammo<=0&&S.fury<=0)reload();}
 function reload(){if(S.reT>0||S.ammo>=MAG)return;S.reT=.95;fx.reload();}
 function dash(){if(S.dashCD>0)return;S.dashCD=1.5;S.dashT=.2;S.iT=.34;const l=Math.hypot(fwd.x,fwd.z)||1,x=fwd.x/l,z=fwd.z/l;let a=-z*IN.mx-x*IN.mz,b=x*IN.mx-z*IN.mz;if(!IN.mx&&!IN.mz){a=x;b=z;}const n=Math.hypot(a,b)||1;S.dx=a/n;S.dz=b/n;fx.dash();buzz('both',.4,60);}
@@ -282,8 +282,8 @@ function drawHUD(){h.clearRect(0,0,HW,HH);h.textBaseline='middle';h.shadowColor=
   if(m==='drop'){tx(`${Math.max(0,Math.round(rig.position.y*9))} m`,HW/2,92,46,HO,'center');tx('to surface',HW/2,128,22,OR,'center',600);}
   if(m==='play'){const ph=S.phase,ob=objective(),bs=S.boss&&!S.boss.dead?S.boss:null;
     if(bs){tx('THE CASTELLAN',HW/2,58,28,TL,'center');slant(HW/2-300,78,600,16,bs.hp/bs.max,bs.open>0?'#fff':TL,20);if(bs.open>0)tx('CORE OPEN',HW/2,120,30,'#fff','center');}
-    else{const py=W.structs.filter(s=>s.kind==='pylon'&&s.alive).length,gl=foes.filter(f=>f.g0&&!f.dead).length;tx(ph===0?`Destroy the shield pylons  ${2-py}/2`:ph===1?'Breach the gate':`Break the garrison  ${gl} left`,HW/2,62,30,HO,'center');const o=ob&&ob.kind?ob:null;if(o&&(o.hp<o.max||ph===1))slant(HW/2-190,84,380,12,o.hp/o.max,OR,12);}
-    if(ob){const a=rel(ob.x,ob.z),d=Math.hypot(ob.x-head.x,ob.z-head.z);h.save();h.translate(HW/2,bs?150:122);h.translate(cl(a,-1.1,1.1)*250,0);h.rotate(Math.abs(a)>1.1?Math.sign(a)*Math.PI/2:Math.PI);h.fillStyle=OR;h.beginPath();h.moveTo(0,-13);h.lineTo(10,7);h.lineTo(-10,7);h.fill();h.restore();tx(`${Math.round(d)} m`,HW/2+cl(a,-1.1,1.1)*250,(bs?150:122)+25,20,HO,'center',600);}
+    else{const py=W.structs.filter(s=>s.kind==='pylon'&&s.alive).length,gl=foes.filter(f=>f.g0&&!f.dead).length;tx(S.winT>0?'The fortress is broken':ph===0?`Destroy the shield pylons  ${2-py}/2`:ph===1?'Breach the gate':`Break the garrison  ${gl} left`,HW/2,62,30,HO,'center');const o=ob&&ob.kind?ob:null;if(o&&(o.hp<o.max||ph===1))slant(HW/2-190,84,380,12,o.hp/o.max,OR,12);}
+    if(ob&&S.winT<=0){const a=rel(ob.x,ob.z),d=Math.hypot(ob.x-head.x,ob.z-head.z);h.save();h.translate(HW/2,bs?150:122);h.translate(cl(a,-1.1,1.1)*250,0);h.rotate(Math.abs(a)>1.1?Math.sign(a)*Math.PI/2:Math.PI);h.fillStyle=OR;h.beginPath();h.moveTo(0,-13);h.lineTo(10,7);h.lineTo(-10,7);h.fill();h.restore();tx(`${Math.round(d)} m`,HW/2+cl(a,-1.1,1.1)*250,(bs?150:122)+25,20,HO,'center',600);}
     // health + furnace (left)
     const X=110,Y=HH-190,st0=S.heart<=0?['CONSUMING YOU','#ff5a30']:S.heart<30?['STARVING','#ff7040']:S.heart>72?['ROARING',HO]:['BURNING',OR];
     tx(String(Math.max(0,Math.ceil(S.hp))),X-8,Y,58,S.hp<30?'#ff5a30':BO);slant(X,Y+34,300,15,S.hp/100,S.hp<30&&S.t*4%1<.5?'#ff5a30':BO,10);tx('Furnace heart',X-8,Y+72,23,OR,'left',600);tx(st0[0],X+306,Y+72,23,st0[1],'right');slant(X,Y+88,300,17,S.heart/100,S.heart<30&&S.t*5%1<.45?'#fff':S.heart<30?'#ff5020':OR,10);
