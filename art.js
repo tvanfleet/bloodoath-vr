@@ -86,7 +86,7 @@ export function P(geo,color,x=0,y=0,z=0,rx=0,ry=0,rz=0){
 export const RB=(w,h,d,r=.02)=>new RoundedBoxGeometry(w,h,d,1,Math.min(r,w/2.1,h/2.1,d/2.1));
 export const CY=(a,b,h,s=10)=>new THREE.CylinderGeometry(a,b,h,s);
 export const SP=(r,a=12,b=9)=>new THREE.SphereGeometry(r,a,b);
-const TO=(r,t,a=6,b=20,arc=Math.PI*2)=>new THREE.TorusGeometry(r,t,a,b,arc);
+export const TO=(r,t,a=6,b=20,arc=Math.PI*2)=>new THREE.TorusGeometry(r,t,a,b,arc);
 export const merge=l=>mergeGeometries(l);
 // the sculpted skull, facing +Z. uv.x=2 marks bone for the wear shader.
 const u8=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer,SG={};
@@ -186,7 +186,7 @@ const W=0xffffff;
 function part(n,py=0){const d=SD[n]||SE[n],g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(new Int16Array(u8(d.p)),v=>v/16000),3));g.setAttribute('normal',new THREE.BufferAttribute(Float32Array.from(new Int8Array(u8(d.q)),v=>v/127),3));g.setAttribute('uv',new THREE.BufferAttribute(Float32Array.from(new Uint16Array(u8(d.t)),v=>v/65535),2));g.setIndex(new THREE.BufferAttribute(new Uint16Array(u8(d.i)),1));if(py)g.translate(0,-py,0);return g;}
 // Soldiers in olive drab. Invented kit, no real unit markings.
 export function buildFoes(){
-  const F={},base={torso:part('torso'),heads:[0,1,2,3].map(k=>part('head'+k,1.66)),armR:part('armR'),armL:part('armL'),leg:part('thigh'),shin:part('shin')},G1=0x6b774a,G2=0x4e5838,GK=0x34373b,chem=P(CY(.0065,.0065,.06,8),W,.128,1.45,.128,.1),lamp=P(CY(.0125,.0125,.006,12),W,.128,-.126,.582,Math.PI/2);
+  const F={},base={torso:part('torso'),heads:[0,1,2,3].map(k=>part('head'+k,1.66)),armR:part('armR'),armL:part('armL'),leg:part('thigh'),shin:part('shin'),pelvis:part('pelvis'),foot:part('foot')},G1=0x6b774a,G2=0x4e5838,GK=0x34373b,chem=P(CY(.0065,.0065,.06,8),W,.128,1.45,.128,.1),lamp=P(CY(.0125,.0125,.006,12),W,.128,-.126,.582,Math.PI/2);
   const pv={arm:[.235,1.49],leg:[.088,.92]};
   F.rifle={...base,glow:chem,glowR:lamp,pv,muz:[.1,-.124,.87],muzArm:true};F.sentry=F.rifle;
   F.stalker={...base,armR:part('armK'),glow:chem,pv,muz:[0,1.4,.5]};F.stalker.armL=F.stalker.armR;
