@@ -5,6 +5,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 
 import SK from './skull.js';
 import SD from './soldier.js';
+import SE from './cast.js';
 export const C={iron:0x6b6f73,ironD:0x35383b,leather:0x31251c,steelD:0x969b9f,bone:0xd8ccb4,boneD:0x8f8878,steel:0x9aa3ad,ember:0xff6a1e,emberHot:0xffc07a,teal:0x9fe8a8,tealHot:0xe6ffd8,blood:0x5a5552,bloodD:0x2b2625,shell:0x6f7376,shellD:0x3d4043,joint:0x141214,fog:0x23282c};
 
 /* ---------- tileable noise + texture baking ---------- */
@@ -62,11 +63,14 @@ export function makeMaterials(low){LITE=low;
   return{
     ground:low?L({map:ground.map,normalMap:ground.normalMap,vertexColors:true}):S({map:ground.map,normalMap:ground.normalMap,roughnessMap:ground.roughnessMap,roughness:1,metalness:0,vertexColors:true,envMapIntensity:.28}),
     wall:L({map:wall.map,normalMap:wall.normalMap}),
+    brick:L({map:wall.map,normalMap:wall.normalMap,color:0xb5745c}),snowcap:L({color:0xcfd9e2}),sack:L({color:0x8a7f66,map:plate.map,normalMap:plate.normalMap}),black:new THREE.MeshBasicMaterial({color:0x07080a}),
+    tank:grit(S({vertexColors:true,roughness:.55,metalness:.75}),{sc:.62,edge:26,blood:.12,rust:.75}),
+    snow:(()=>{const n=low?256:512,tr=(u,v)=>sat((fbm(u,v,3,4,210)-.5)*7),b=bake(n,(u,v)=>fbm(u,v,7,5,200)*.8-tr(u,v)*.35+fbm(u,v,40,2,220)*.12,(u,v,h)=>{const t=tr(u,v)*.8,g=fbm(u,v,26,3,230),k=.72+h*.42;return[mix(196,88,t)*k*(.9+g*.2),mix(206,86,t)*k*(.9+g*.2),mix(218,86,t)*k*(.9+g*.2)];},null,5,(u,v)=>mix(.82,.38,tr(u,v)));return low?L({map:b.map,normalMap:b.normalMap,vertexColors:true}):S({map:b.map,normalMap:b.normalMap,roughnessMap:b.roughnessMap,roughness:1,metalness:0,vertexColors:true,envMapIntensity:.4});})(),
     rock:L({map:wall.map,normalMap:ground.normalMap,color:0xb4b4b4}),
     pale:S({map:plate.map,normalMap:plate.normalMap,color:0x86847e,roughness:.6,metalness:.2}),
     metal:grit(S({color:0x4b4f52,roughness:.5,metalness:.8}),{sc:.55,edge:1e5,blood:.1,rust:1}),
     gear:grit(S({vertexColors:true,roughness:.46,metalness:.9}),{sc:2.1,edge:30,blood:.5,rust:.4}),
-    foeMat:()=>grit(S({vertexColors:true,roughness:.5,metalness:.8}),{sc:1.9,edge:26,blood:.07,rust:.22}),solMat:solMaker(low),headMat:solMaker(low,'hed'),
+    foeMat:()=>grit(S({vertexColors:true,roughness:.5,metalness:.8}),{sc:1.9,edge:26,blood:.07,rust:.22}),solMat:solMaker(low),headMat:solMaker(low,'hed'),dogMat:solMaker(low,'dog'),genMat:solMaker(low,'gen'),
     teal:B(C.teal,1.8), ember:B(C.ember,1.9), hot:B(C.emberHot,2),
     beamT:B(C.teal,.5,{...add,side:THREE.DoubleSide}), beamE:B(C.ember,.6,{...add,side:THREE.DoubleSide}), add,
   };
@@ -93,9 +97,12 @@ export function boxUV(w,h,d,s=.22){const g=new THREE.BoxGeometry(w,h,d),u=g.attr
 /* ---------- player weapons ---------- */
 const bolt=(x,y,z,r=.008,rx=0,rz=0)=>P(CY(r,r*1.1,r*.9,6),C.steelD,x,y,z,rx,0,rz);
 // armored fist closed around a bar on Z. sd=-1: the back of the hand is on -X.
-function fist(sd,cuff=true){const g=[],q=(a,r,z,w,h,d,c,rr=.008)=>g.push(P(RB(w,h,d,rr),c,Math.cos(a)*r,Math.sin(a)*r,z,0,0,a+Math.PI/2)),fl=a=>sd<0?a:Math.PI-a;
+// forearm built along +Y from the wrist, so it can be aimed at the elbow
+function forearm(){const g=[],c=(y,a,b,h,col,s=16)=>g.push(P(CY(b,a,h,s),col,0,y,0));g.push(P(SP(.046,14,10),C.leather,0,.005,0));c(.045,.041,.045,.08,C.leather);c(.095,.05,.056,.05,C.iron);c(.118,.058,.06,.014,C.steelD);c(.205,.055,.07,.17,C.blood);c(.292,.072,.075,.018,C.steelD);c(.37,.068,.08,.15,C.iron);c(.452,.083,.086,.02,C.steelD);c(.52,.07,.078,.13,C.leather);
+  for(let i=0;i<6;i++){const a=i*1.047;g.push(P(CY(.006,.007,.007,6),C.steelD,Math.sin(a)*.0735,.302,Math.cos(a)*.0735,Math.PI/2*Math.cos(a),0,-Math.PI/2*Math.sin(a)));}g.push(P(RB(.03,.17,.02,.006),C.iron,-.058,.2,0,0,0,-.09),P(RB(.022,.13,.016,.005),C.iron,-.076,.37,0,0,0,-.08));for(const y of[.15,.25])g.push(P(TO(.064,.006,6,20),C.leather,0,y,0,Math.PI/2));return g;}
+function fist(sd,cuff=true,fy=1){const g=[],q=(a0,r,z,w,h,d,c,rr=.008)=>{const a=a0*fy;g.push(P(RB(w,h,d,rr),c,Math.cos(a)*r,Math.sin(a)*r,z,0,0,a+Math.PI/2));},fl=a=>sd<0?a:Math.PI-a;
   for(let i=0;i<4;i++){const z=-.056+i*.036,k=i===3?.9:1;q(fl(2.45),.053,z,.05,.03,.032*k,C.leather,.013);q(fl(1.45),.053,z,.05,.028,.031*k,C.leather,.013);q(fl(.45),.052,z,.046,.026,.03*k,C.leather,.012);q(fl(-.4),.049,z,.034,.024,.028*k,C.leather,.011);
-    q(fl(2.5),.069,z,.042,.014,.03,C.iron);q(fl(1.45),.068,z,.04,.013,.029,C.iron);q(fl(.5),.066,z,.032,.012,.027,C.iron);g.push(P(SP(.017,8,6),C.steelD,Math.cos(fl(1.97))*.068,Math.sin(fl(1.97))*.068,z));}
+    q(fl(2.5),.069,z,.042,.014,.03,C.iron);q(fl(1.45),.068,z,.04,.013,.029,C.iron);q(fl(.5),.066,z,.032,.012,.027,C.iron);g.push(P(SP(.017,8,6),C.steelD,Math.cos(fl(1.97)*fy)*.068,Math.sin(fl(1.97)*fy)*.068,z));}
   q(fl(-1.75),.05,-.03,.05,.03,.036,C.leather,.013);q(fl(-.95),.053,-.045,.044,.028,.034,C.leather,.012);q(fl(-1.6),.067,-.032,.04,.013,.034,C.iron);
   g.push(P(RB(.05,.085,.145,.02),C.leather,sd*.055,-.008,.002,0,0,sd*.1),P(RB(.018,.084,.13,.007),C.iron,sd*.084,-.006,0,0,0,sd*.1),P(RB(.016,.05,.09,.006),C.blood,sd*.095,-.004,.0,0,0,sd*.1));for(const z of[-.052,.052])for(const y of[-.035,.025])g.push(bolt(sd*.095,y,z,.006,0,Math.PI/2));
   if(cuff){const c=(t,a,b,h,col,s=12)=>g.push(P(CY(a,b,h,s),col,sd*(.052+t*.3),-.02-t*.6,.03+t*.78,2.22,0,sd*.25));c(.05,.046,.05,.09,C.leather);c(.13,.06,.066,.07,C.iron);c(.16,.07,.072,.018,C.steelD);c(.25,.064,.08,.15,C.blood);c(.35,.084,.088,.022,C.steelD);c(.43,.08,.095,.14,C.iron);}
@@ -143,7 +150,7 @@ export function buildSaw(M){
   for(const e of[.07,.93])for(const t of[.42,.56,.69])face(e,t,(s,x,v,z)=>g.push(bolt(x*.9,v,z,.007,0,Math.PI/2)));
   for(let i=0;i<17;i++)g.push(P(CY(.0275+(i%3)*.0012,.0275+((i+1)%3)*.0012,.026,10),i%4?C.leather:0x382b22,0,0,-.29+i*.0235,Math.PI/2+.22,0,.1));
   {const c=new THREE.CatmullRomCurve3([[.02,.05,-.72],[.045,.09,-.6],[.03,.06,-.46],[.026,.03,-.34]].map(p=>new THREE.Vector3(...p)));g.push(P(new THREE.TubeGeometry(c,22,.009,7),C.ironD));for(let i=0;i<18;i++){const p=c.getPoint(i/17);g.push(P(new THREE.TorusGeometry(.0095,.0026,4,8),C.steelD,p.x,p.y,p.z,.3));}}
-  const h=merge(fist(-1));h.translate(0,0,.02);g.push(h,skull(.058,0,.082,-.5,-.3,0,0,'hi'));for(const s of[-1,1])g.push(P(new THREE.TorusGeometry(.055,.0035,5,16),C.steelD,0,.04,-.5+s*.012));
+  const hand=new THREE.Group(),arm=new THREE.Group();hand.position.z=.02;hand.add(new THREE.Mesh(merge(fist(-1,false,-1)),M.gear),arm);arm.position.set(-.04,.052,.012);arm.rotation.order='YXZ';arm.add(new THREE.Mesh(merge(forearm()),M.gear));model.add(hand);g.push(skull(.058,0,.082,-.5,-.3,0,0,'hi'));for(const s of[-1,1])g.push(P(new THREE.TorusGeometry(.055,.0035,5,16),C.steelD,0,.04,-.5+s*.012));
   model.add(new THREE.Mesh(merge(g),M.gear));
   // the cutting edge: two serrated blades, side by side, sliding in opposite directions along the arc like an electric knife
   const dm=grit(new THREE.MeshStandardMaterial({vertexColors:true,metalness:.7,roughness:.3,envMapIntensity:2.2,emissive:C.ember,emissiveIntensity:0,side:THREE.DoubleSide}),{sc:2.4,edge:1e5,blood:.7,rust:.03}),halo=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({...M.add,vertexColors:true,opacity:0,side:THREE.DoubleSide}));
@@ -159,12 +166,12 @@ export function buildSaw(M){
   let ph=0;const cold=new THREE.Color(0x3a0e04),hot=new THREE.Color(C.ember).multiplyScalar(2.2),run=(d,k=0)=>{ph+=d;const sl=Math.sin(ph*(k>.3?24:7))*.036/Rr*Math.min(1,.42+k);knives[0].rotation.x=sl;knives[1].rotation.x=-sl;vm.color.copy(cold).lerp(hot,Math.min(1,k*(.85+.15*Math.sin(ph*9))+.12));};run(0);
   const tro=new THREE.InstancedMesh(skull(.034),M.gear,9),d3=new THREE.Object3D();for(let i=0;i<9;i++){d3.position.set((i%3-1)*.036,-.066-(i%2)*.022,-.32-i*.034);d3.rotation.set(-.3+(i%2)*.3,(i%3-1)*.7,(i%3-1)*.4);d3.updateMatrix();tro.setMatrixAt(i,d3.matrix);}tro.count=0;tro.frustumCulled=false;model.add(tro);
   const o=(y,z)=>{const e=new THREE.Object3D();e.position.set(0,y,z);model.add(e);return e;};
-  root.userData={model,tro,run,dm,halo,tip:o(-.3,-.86),outer:o(-.3,-1.07),inner:o(-.42,-.6),spin:0,heat:0};return root;
+  root.userData={model,hand,arm,tro,run,dm,halo,tip:o(-.3,-.86),outer:o(-.3,-1.07),inner:o(-.42,-.6),spin:0,heat:0};return root;
 }
 
 /* ---------- enemies (face +Z) ---------- */
 const W=0xffffff;
-function part(n,py=0){const d=SD[n],g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(new Int16Array(u8(d.p)),v=>v/16000),3));g.setAttribute('normal',new THREE.BufferAttribute(Float32Array.from(new Int8Array(u8(d.q)),v=>v/127),3));g.setAttribute('uv',new THREE.BufferAttribute(Float32Array.from(new Uint16Array(u8(d.t)),v=>v/65535),2));g.setIndex(new THREE.BufferAttribute(new Uint16Array(u8(d.i)),1));if(py)g.translate(0,-py,0);return g;}
+function part(n,py=0){const d=SD[n]||SE[n],g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(new Int16Array(u8(d.p)),v=>v/16000),3));g.setAttribute('normal',new THREE.BufferAttribute(Float32Array.from(new Int8Array(u8(d.q)),v=>v/127),3));g.setAttribute('uv',new THREE.BufferAttribute(Float32Array.from(new Uint16Array(u8(d.t)),v=>v/65535),2));g.setIndex(new THREE.BufferAttribute(new Uint16Array(u8(d.i)),1));if(py)g.translate(0,-py,0);return g;}
 // Soldiers in olive drab. Invented kit, no real unit markings.
 export function buildFoes(){
   const F={},base={torso:part('torso'),heads:[0,1,2,3].map(k=>part('head'+k,1.66)),armR:part('armR'),armL:part('armL'),leg:part('thigh'),shin:part('shin')},G1=0x6b774a,G2=0x4e5838,GK=0x34373b,chem=P(CY(.0065,.0065,.06,8),W,.128,1.45,.128,.1),lamp=P(CY(.0125,.0125,.006,12),W,.128,-.126,.582,Math.PI/2);
@@ -183,21 +190,23 @@ export function buildFoes(){
     armR:null,armL:null,armRX:merge([P(CY(.085,.08,.42,12),GK,0,-.2,0),P(RB(.2,.36,.24,.05),G1,0,-.28,.02),P(CY(.1,.1,.24,14),GK,0,-.52,.02,0,0,Math.PI/2),P(RB(.22,.24,.66,.05),G1,0,-.62,.4),...pst(.12,-.5,.36,.6,Math.PI/2),...pst(-.12,-.5,.36,.6,Math.PI/2),P(CY(.12,.12,.2,12),GK,0,-.64,.8,Math.PI/2),P(RB(.44,.46,.36,.05),G2,0,-.64,1.04),P(RB(.48,.5,.1,.03),0x7c8285,0,-.64,1.22),...[-.16,0,.16].flatMap(x=>[-.16,0,.16].map(y=>P(new THREE.ConeGeometry(.05,.1,4),0xa4a9ac,x,y-.64,1.3,Math.PI/2)))]),
     armLX:merge([P(CY(.085,.08,.42,12),GK,0,-.2,0),P(RB(.2,.36,.24,.05),G1,0,-.28,.02),P(CY(.1,.1,.24,14),GK,0,-.5,.02,0,0,Math.PI/2),P(RB(.26,.28,.5,.05),G1,0,-.56,.28),P(CY(.1,.1,.1,14),GK,0,-.56,.56,Math.PI/2),...[0,1,2,3,4,5].map(i=>P(CY(.022,.022,.5,8),0x54585c,Math.cos(i*1.047)*.062,-.56+Math.sin(i*1.047)*.062,.78,Math.PI/2)),P(TO(.062,.018,6,16),GK,0,-.56,.96),P(CY(.16,.16,.16,14),G2,.2,-.56,.26,0,0,Math.PI/2)]),
     legX:merge([P(RB(.19,.34,.17,.045),G1,0,-.19,.05),P(CY(.095,.095,.24,14),GK,0,-.43,.02,0,0,Math.PI/2)]),shinX:merge([P(RB(.18,.32,.18,.045),G1,0,-.21,.015),P(RB(.24,.12,.4,.04),G2,0,-.43,.04),...pst(0,-.13,-.12,.4)]),pv:{arm:[.58,1.68],leg:[.2,.94]},muz:[.58,1.12,1.05]};
+  F.dog={body:part('dbody'),head:part('dhead'),legFU:part('legFU'),legFL:part('legFL'),legRU:part('legRU'),legRL:part('legRL'),tail:part('tail')};
+  F.general={torso:part('gtorso'),head:part('headG',1.66),armR:part('armS'),armL:part('armG')};
   return F;
 }
 
 /* ---------- sky ---------- */
 export function buildSky(low){
   const n=256,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d'),im=x.createImageData(n,n);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const v=fbm(i/n,j/n,5,5,30)*255,k=(j*n+i)*4;im.data[k]=im.data[k+1]=im.data[k+2]=v;im.data[k+3]=255;}x.putImageData(im,0,0);
-  const mat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{t:{value:0},fl:{value:0},n:{value:canvasTex(c,false,true)},hz:{value:new THREE.Color(C.fog)}},
+  const mat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{t:{value:0},fl:{value:0},gn:{value:new THREE.Vector3(1,1,1)},n:{value:canvasTex(c,false,true)},hz:{value:new THREE.Color(C.fog)}},
     vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`varying vec3 d;uniform float t,fl;uniform sampler2D n;uniform vec3 hz;
+    fragmentShader:`varying vec3 d;uniform float t,fl;uniform vec3 gn;uniform sampler2D n;uniform vec3 hz;
     void main(){vec3 r=normalize(d);float h=max(r.y,0.);vec3 c=mix(vec3(.10,.115,.125),vec3(.028,.034,.041),pow(h,.5));
       vec3 pd=normalize(vec3(.42,.4,-.83));float mg=max(dot(r,pd),0.);vec2 uv=r.xz/(r.y+.13);float a=texture2D(n,uv*.05+t*.0016).r,b=texture2D(n,uv*.13-t*.003).r,e=texture2D(n,uv*.37+t*.005).r;float cl=smoothstep(.34,.74,a*.58+b*.34+e*.12);
       c+=vec3(.5,.55,.58)*smoothstep(.9965,.9978,mg)*(1.-cl*.75)+vec3(.13,.15,.165)*pow(mg,26.)*(1.-cl*.5);
       vec3 lit=mix(vec3(.030,.034,.038),vec3(.135,.148,.155),pow(1.-cl,1.2)*.8+b*.28);c=mix(c,lit+fl*vec3(.75,.85,.95)*a,smoothstep(.02,.2,r.y)*(.55+cl*.45));
       float f1=pow(max(0.,dot(normalize(r.xz+1e-5),vec2(-.45,-.893))),5.),f2=pow(max(0.,dot(normalize(r.xz+1e-5),vec2(.88,-.47))),9.);c+=vec3(1.,.36,.1)*(f1*.5+f2*.32)*exp(-h*8.)*(.6+b*.8);
-      c=mix(hz,c,smoothstep(-.02,.16,r.y));gl_FragColor=vec4(c,1.);
+      c*=gn;c=mix(hz,c,smoothstep(-.02,.16,r.y));gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`});
