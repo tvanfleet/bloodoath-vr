@@ -17,7 +17,7 @@ export const fx={
   hurt(){T(130,48,.3,.9);N(.25,900,200,.7);},beat(){T(72,38,.15,1.1);T(66,34,.15,.8,'sine',null,.19);},reload(){N(.05,3000,2000,.5,'highpass');T(240,210,.06,.3,'square',null,.05);N(.06,2500,1500,.5,'highpass',null,.5);T(420,380,.07,.35,'square',null,.55);},
   parry(p){T(2200,3300,.25,.3,'triangle',p);N(.12,8000,4000,.5,'highpass',p);},dash(){N(.35,300,2600,.6,'bandpass');},pick(){T(420,840,.16,.3,'triangle');T(630,1260,.2,.2,'triangle',null,.07);},ready(){T(110,220,.5,.4,'sawtooth');T(165,330,.5,.3,'sawtooth',null,.05);},
   horn(p){for(const f of[55,82.5,110.5])T(f,f*.93,2.6,.4,'sawtooth',p);},empty(){N(.04,4000,3000,.4,'highpass');},leap(p){T(700,1600,.2,.2,'sawtooth',p);}};
-export function sawSet(on,rev,bite){if(!A)return;const t=A.currentTime;saw.g.gain.setTargetAtTime(on?(rev?.3:.035):0,t,.05);saw.o.frequency.setTargetAtTime(rev?(bite?150:215):58,t,.07);saw.o2.frequency.setTargetAtTime(rev?(bite?229:324):87,t,.07);saw.f.frequency.setTargetAtTime(rev?1900:420,t,.08);}
+export function sawSet(on,rev,bite){if(!A)return;const t=A.currentTime;saw.g.gain.setTargetAtTime(on?(rev?.3:.035):0,t,.05);saw.o.frequency.setTargetAtTime(rev?(bite?70:94):46,t,.07);saw.o2.frequency.setTargetAtTime(rev?(bite?106:142):69,t,.07);saw.f.frequency.setTargetAtTime(rev?1150:380,t,.08);}
 export function windSet(v,f=350){if(A){wind.g.gain.setTargetAtTime(v,A.currentTime,.3);wind.f.frequency.setTargetAtTime(f,A.currentTime,.3);}}
 let step=0,next=0;const KICK='x..x..x.x..x.xx.',MET='....x.......x..x',BASS=[36,0,0,36,0,0,39,0,36,0,0,34,0,34,35,0];
 export function music(level){if(!A||A.state!=='running')return;const s=60/138/4;if(next<A.currentTime)next=A.currentTime+.05;while(next<A.currentTime+.15){const at=next-A.currentTime,i=step%16;

@@ -112,33 +112,49 @@ export function buildCannon(M){
   const muzzle=new THREE.Object3D();muzzle.position.set(0,.082,-.5);model.add(muzzle);
   root.userData={model,muzzle,kick:0,shown:'',draw(t){if(t===this.shown)return;this.shown=t;const x=c.getContext('2d');x.fillStyle='#120a04';x.fillRect(0,0,128,64);x.fillStyle='#ffb35c';x.font='700 50px Rajdhani,Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,64,36);tex.needsUpdate=true;}};return root;
 }
-// The Gralloch: a motor-driven reaping hook. A toothed roller chain runs all the way round a crescent guide bar.
+// The Kilnmaw: a bearded war axe fed from the furnace. Forged wedge blade, no moving teeth; the edge burns when opened up.
 export function buildSaw(M){
   const root=new THREE.Group(),model=new THREE.Group();root.add(model);
-  const cu=.74,cv=-.17,R0=.33,a0=1.28,a1=-2.2,N=36,out=[],inn=[];for(let i=0;i<=N;i++){const k=i/N,a=a0+(a1-a0)*k,w=.085*Math.pow(1-k,.55)*(1-.25*k)+.012,r=R0-.03*k;out.push([cu+Math.cos(a)*(r+w),cv+Math.sin(a)*(r+w)]);inn.push([cu+Math.cos(a)*(r-w*.8),cv+Math.sin(a)*(r-w*.8)]);}
-  const loop=[...out,...inn.reverse()],sh=(L)=>{const s=new THREE.Shape();L.forEach(([u,v],i)=>i?s.lineTo(u,v):s.moveTo(u,v));s.closePath();return s;},ex=(s,d,b)=>{const q=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:b>0,bevelSize:b,bevelThickness:b,bevelSegments:1});q.translate(0,0,-d/2);q.rotateY(Math.PI/2);return q;};
-  const mid=(k,e)=>{const i=k*N|0,o=out[Math.min(N,i)],n=inn[N-Math.min(N,i)];return[o[0]+(n[0]-o[0])*e,o[1]+(n[1]-o[1])*e];};
-  const inset=e=>[...out.map((o,i)=>{const n=inn[N-i];return[o[0]+(n[0]-o[0])*e,o[1]+(n[1]-o[1])*e];}).slice(0,N-3),...out.map((o,i)=>{const n=inn[N-i];return[n[0]+(o[0]-n[0])*e,n[1]+(o[1]-n[1])*e];}).slice(0,N-3).reverse()];
-  const g=[P(ex(sh(loop),.016,.002),C.steelD),P(ex(sh(inset(.2)),.03,.003),C.iron),P(CY(.02,.022,1.02,12),C.iron,0,0,-.2,Math.PI/2),
-    P(RB(.088,.1,.26,.014),C.ironD,0,.005,-.56),P(RB(.096,.07,.2,.01),C.iron,0,.012,-.56),P(CY(.045,.045,.13,16),C.steelD,0,0,-.72,Math.PI/2),P(CY(.054,.054,.03,16),C.iron,0,0,-.68,Math.PI/2),P(CY(.05,.056,.04,16),C.iron,0,0,-.4,Math.PI/2),P(CY(.036,.036,.07,14),C.steelD,0,0,-.35,Math.PI/2),
-    P(RB(.05,.14,.1,.012),C.iron,0,.06,-.8,-.25),P(new THREE.ConeGeometry(.03,.26,6),C.steelD,0,.2,-.86,-.5),P(RB(.05,.03,.17,.008),C.blood,0,.068,-.55),
-    P(CY(.05,.04,.055,10),C.iron,0,0,.3,Math.PI/2),P(CY(.034,.05,.03,10),C.steelD,0,0,.34,Math.PI/2)];
-  for(let i=0;i<6;i++)for(const s of[-1,1])g.push(P(RB(.012,.042,.013,.003),0x060606,s*.0455,.015,-.49-i*.028,.25));
-  for(const s of[-1,1]){for(const[y,z]of[[.043,-.46],[-.018,-.46],[.043,-.66],[-.018,-.66]])g.push(bolt(s*.049,y,z,.008,0,Math.PI/2));for(const[k,e]of[[.12,.5],[.3,.5],[.48,.5],[.66,.5]]){const[u,v]=mid(k,e);g.push(P(CY(.014,.016,.012,6),C.steelD,s*.02,v,-u,0,0,Math.PI/2));}const[u,v]=mid(.04,.5);g.push(P(RB(.014,.1,.15,.006),C.iron,s*.027,v,-u,.3),P(CY(.024,.026,.016,8),C.steelD,s*.036,v,-u,0,0,Math.PI/2));}
-  for(let i=0;i<17;i++)g.push(P(CY(.0275+(i%3)*.0012,.0275+((i+1)%3)*.0012,.026,10),i%4?C.leather:0x382b22,0,0,-.29+i*.0235+(i>8?.0:0),Math.PI/2+.22,0,.1));
-  {const c=new THREE.CatmullRomCurve3([[.03,.05,-.44],[.055,.085,-.36],[.03,.08,-.28],[.022,.025,-.24]].map(p=>new THREE.Vector3(...p)));g.push(P(new THREE.TubeGeometry(c,18,.0085,7),C.ironD));for(let i=0;i<14;i++){const p=c.getPoint(i/13);g.push(P(new THREE.TorusGeometry(.009,.0025,4,8),C.steelD,p.x,p.y,p.z,.3));}}
-  const h=merge(fist(-1));h.translate(0,0,.02);g.push(h,skull(.062,0,.135,-.52,-.3,0,0,'hi'));for(const s of[-1,1])g.push(P(new THREE.TorusGeometry(.07,.0035,5,16,3.3),C.steelD,0,.085,-.53+s*.012,0,0,-.08));
-  const bm=new THREE.Mesh(merge(g),M.gear);model.add(bm);
-  // chain: one link (plates, rollers, hooked tooth) instanced round the bar
-  const L=[];let T=0;for(let i=0;i<loop.length;i++){const p=loop[i],n=loop[(i+1)%loop.length],l=Math.hypot(n[0]-p[0],n[1]-p[1]);if(l<1e-5)continue;L.push({p,n,s:T,l});T+=l;}
-  const ts=new THREE.Shape();ts.moveTo(-.013,0);ts.lineTo(.013,0);ts.lineTo(.014,.018);ts.lineTo(.029,.041);ts.lineTo(.006,.033);ts.quadraticCurveTo(-.004,.02,-.013,.012);ts.closePath();const tg=new THREE.ExtrudeGeometry(ts,{depth:.007,bevelEnabled:true,bevelSize:.0015,bevelThickness:.0025,bevelSegments:1});tg.translate(0,.009,-.0035);
-  const lk=merge([...[-1,1].flatMap(s=>[P(RB(.034,.013,.0035,.0015),C.iron,0,.007,s*.0115),P(CY(.0045,.0045,.005,6),C.steel,-.011,.007,s*.0135,Math.PI/2),P(CY(.0045,.0045,.005,6),C.steel,.011,.007,s*.0135,Math.PI/2)]),P(tg,0xc4c8ca)]);lk.scale(1.65,1.65,1.5);
-  const nl=Math.floor(T/.066),dm=grit(new THREE.MeshStandardMaterial({vertexColors:true,metalness:.95,roughness:.34,emissive:C.ember,emissiveIntensity:0}),{sc:3,edge:60,blood:.7,rust:.1}),ch=new THREE.InstancedMesh(lk,dm,nl);ch.frustumCulled=false;model.add(ch);
-  const o3=new THREE.Object3D();let ph=0;const run=d=>{ph=(ph+d)%T;let q=0;for(let i=0;i<nl;i++){let s=(i/nl*T+ph)%T;if(i===0||s<L[q].s)q=0;while(q<L.length-1&&s>=L[q].s+L[q].l)q++;const e=L[q],k=(s-e.s)/e.l,u=e.p[0]+(e.n[0]-e.p[0])*k,v=e.p[1]+(e.n[1]-e.p[1])*k,a=Math.atan2(e.n[1]-e.p[1],e.n[0]-e.p[0]);o3.position.set(0,v,-u);o3.rotation.set(0,Math.PI/2,0);o3.rotateZ(a+Math.PI);o3.rotateY(Math.PI);o3.updateMatrix();o3.matrix.multiply(FL);ch.setMatrixAt(i,o3.matrix);}ch.instanceMatrix.needsUpdate=true;},FL=new THREE.Matrix4().makeScale(1,1,1);
-  const halo=new THREE.Mesh(ex(sh(loop),.03,0),new THREE.MeshBasicMaterial({...M.add,color:C.ember,opacity:0}));model.add(halo);halo.scale.set(1,1.0,1.0);run(0);
-  const tro=new THREE.InstancedMesh(skull(.034),M.gear,9),d3=new THREE.Object3D();for(let i=0;i<9;i++){d3.position.set((i%3-1)*.036,-.075-(i%2)*.022,-.36-i*.034);d3.rotation.set(-.3+(i%2)*.3,(i%3-1)*.7,(i%3-1)*.4);d3.updateMatrix();tro.setMatrixAt(i,d3.matrix);}tro.count=0;tro.frustumCulled=false;model.add(tro);
+  const bz=(p,t)=>{const m=1-t;return[0,1].map(k=>m*m*m*p[0][k]+3*m*m*t*p[1][k]+3*m*t*t*p[2][k]+t*t*t*p[3][k]);};
+  // (u,v): u runs up the haft, v is off it. The edge faces -v, toe swept forward, long beard hooked back to the hand.
+  const E=[[1.1,-.2],[1.05,-.4],[.78,-.5],[.47,-.43]],NS=44,bite=s=>{let n=0;for(const[c,w,d]of[[.17,.012,.011],[.39,.008,.006],[.52,.018,.014],[.71,.01,.009],[.86,.014,.008]])n=Math.max(n,d*Math.max(0,1-Math.abs(s-c)/w));return n;};
+  const pt=(s,t)=>{const e=bz(E,s),x=.915-s*.2,k=Math.pow(t,2.1),q=t*(1-(t>.97?bite(s)*3:0));return[x+(e[0]-x)*k,-.035+(e[1]+.035)*q];};const SL=.74;
+  const TH=t=>t<.1?.034:t<.16?.034-(t-.1)*.2:t<.66?.022-(t-.16)*.008:.018-(t-.66)*.05;
+  const grid=(t0,t1,nt,col)=>{const p=[],ix=[],c=[],uv=[],cc=new THREE.Color(col);for(const sd of[1,-1]){const b=p.length/3;for(let i=0;i<=NS;i++)for(let j=0;j<=nt;j++){const s=i/NS,t=t0+(t1-t0)*j/nt,[u,v]=pt(s,t),rim=Math.min(1,Math.min(s,1-s)*22+.35);p.push(sd*TH(t)*rim,v,-u);c.push(cc.r,cc.g,cc.b);uv.push(0,0);}for(let i=0;i<NS;i++)for(let j=0;j<nt;j++){const o=b+i*(nt+1)+j,q=[o,o+1,o+nt+1,o+1,o+nt+2,o+nt+1];ix.push(...(sd<0?q:[q[0],q[2],q[1],q[3],q[5],q[4]]));}}
+    for(const i of[0,NS])for(let j=0;j<nt;j++){const b=p.length/3;for(const t of[j,j+1])for(const sd of[1,-1]){const T=t0+(t1-t0)*t/nt,[u,v]=pt(i/NS,T);p.push(sd*TH(T)*.35,v,-u);c.push(cc.r,cc.g,cc.b);uv.push(0,0);}ix.push(...(i?[b,b+1,b+2,b+1,b+3,b+2]:[b,b+2,b+1,b+1,b+2,b+3]));}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.setIndex(ix);g.computeVertexNormals();return g.toNonIndexed();};
+  const lip=()=>{const p=[],c=[],uv=[],q=(i,sd)=>{const s=i/NS,[u,v]=pt(s,SL);return[sd*TH(SL)*Math.min(1,Math.min(s,1-s)*22+.35),v,-u];};for(let i=0;i<NS;i++)for(const w of[q(i,1),q(i,-1),q(i+1,1),q(i,-1),q(i+1,-1),q(i+1,1)]){p.push(...w);c.push(.01,.009,.008);uv.push(0,0);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.computeVertexNormals();return g;};
+  const face=(s,t,f)=>{for(const sd of[-1,1]){const[u,v]=pt(s,t);f(sd,sd*TH(t),v,-u);}};
+  const g=[grid(0,.16,3,C.iron),grid(.16,SL,14,0xa3a7aa),lip(),P(CY(.02,.022,1.14,12),C.iron,0,0,-.33,Math.PI/2),
+    // socket block, straps and collar
+    P(RB(.084,.1,.27,.014),C.ironD,0,0,-.82),P(RB(.096,.066,.2,.01),C.iron,0,.008,-.82),P(CY(.046,.046,.03,16),C.steelD,0,0,-.96,Math.PI/2),P(CY(.03,.042,.05,10),C.iron,0,0,-.995,Math.PI/2),P(CY(.045,.05,.05,16),C.iron,0,0,-.67,Math.PI/2),P(CY(.034,.038,.09,14),C.steelD,0,0,-.6,Math.PI/2),
+    // square war-pick on the back
+    P(CY(.022,.04,.1,4),C.iron,0,.085,-.82,0,Math.PI/4),P(CY(.002,.024,.2,4),C.steelD,0,.225,-.81,.16,Math.PI/4),
+    P(CY(.045,.034,.05,8),C.iron,0,0,.28,Math.PI/2),P(CY(.03,.045,.03,8),C.steelD,0,0,.32,Math.PI/2)];
+  for(let i=0;i<6;i++)for(const s of[-1,1])g.push(P(RB(.01,.034,.011,.003),0x060606,s*.0475,.012,-.755-i*.026,.25));
+  for(const s of[-1,1])for(const[y,z]of[[.034,-.705],[-.034,-.705],[.034,-.935],[-.034,-.935]])g.push(bolt(s*.045,y,z,.008,0,Math.PI/2));
+  // riveted cheek plates and rim straps
+  face(.5,.24,(s,x,v,z)=>{g.push(P(RB(.012,.11,.14,.005),C.ironD,x*1.05,v,z),P(CY(.021,.024,.016,6),C.steelD,x*1.05+s*.009,v,z,0,0,Math.PI/2));for(const[a,b]of[[-.04,-.055],[.04,-.055],[-.04,.055],[.04,.055]])g.push(bolt(x*1.05+s*.007,v+a,z+b,.006,0,Math.PI/2));});
+  for(const e of[.07,.93])for(const t of[.42,.56,.69])face(e,t,(s,x,v,z)=>g.push(bolt(x*.9,v,z,.007,0,Math.PI/2)));
+  for(let i=0;i<17;i++)g.push(P(CY(.0275+(i%3)*.0012,.0275+((i+1)%3)*.0012,.026,10),i%4?C.leather:0x382b22,0,0,-.29+i*.0235,Math.PI/2+.22,0,.1));
+  {const c=new THREE.CatmullRomCurve3([[.02,.05,-.72],[.045,.09,-.6],[.03,.06,-.46],[.026,.03,-.34]].map(p=>new THREE.Vector3(...p)));g.push(P(new THREE.TubeGeometry(c,22,.009,7),C.ironD));for(let i=0;i<18;i++){const p=c.getPoint(i/17);g.push(P(new THREE.TorusGeometry(.0095,.0026,4,8),C.steelD,p.x,p.y,p.z,.3));}}
+  const h=merge(fist(-1));h.translate(0,0,.02);g.push(h,skull(.058,0,.082,-.5,-.3,0,0,'hi'));for(const s of[-1,1])g.push(P(new THREE.TorusGeometry(.055,.0035,5,16),C.steelD,0,.04,-.5+s*.012));
+  model.add(new THREE.Mesh(merge(g),M.gear));
+  // the cutting edge: two serrated blades, side by side, sliding in opposite directions along the arc like an electric knife
+  const dm=grit(new THREE.MeshStandardMaterial({vertexColors:true,metalness:.95,roughness:.24,emissive:C.ember,emissiveIntensity:0,side:THREE.DoubleSide}),{sc:2.4,edge:1e5,blood:.7,rust:.03}),halo=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({...M.add,vertexColors:true,opacity:0,side:THREE.DoubleSide}));
+  const A=pt(.1,1),B=pt(.5,1),D=pt(.9,1),dd=2*(A[0]*(B[1]-D[1])+B[0]*(D[1]-A[1])+D[0]*(A[1]-B[1])),sq=p=>p[0]*p[0]+p[1]*p[1],cu=(sq(A)*(B[1]-D[1])+sq(B)*(D[1]-A[1])+sq(D)*(A[1]-B[1]))/dd,cv=(sq(A)*(D[0]-B[0])+sq(B)*(A[0]-D[0])+sq(D)*(B[0]-A[0]))/dd,Rr=Math.hypot(A[0]-cu,A[1]-cv);
+  const TN=13,PT=LITE?8:14,NR=[0,.45,.72,.88,1],blade=(side,glow)=>{const n=TN*PT,p=[],c=[],uv=[],ix=[],W=NR.length;for(const f of[1,-1]){const b=p.length/3;for(let i=0;i<=n;i++){const s=.025+.95*i/n,k=Math.abs(Math.sin(Math.PI*(i/PT+(side>0?.5:0)))),deep=.062*Math.pow(k,.9);for(let r=0;r<W;r++){const e=1.035-deep,t=.68+(e-.68)*NR[r],[u,v]=pt(s,Math.min(t,.9699)),[u2,v2]=pt(s,.96),x=t>.9699?(t-.9699)/.01:0,[u1,v1]=pt(s,.95),th=.0036*(NR[r]<.5?1:1-(NR[r]-.45)/.55)+.0003;
+      p.push(side*.0042+f*th*(glow?1.25:1),v+(v2-v1)*x-cv,-(u+(u2-u1)*x)+cu);const h=glow?Math.pow(NR[r],5):1;glow?c.push(1.7*h,(.3+.5*NR[r]**6)*h,(.03+.25*NR[r]**9)*h):c.push(.86,.88,.9);uv.push(0,0);}}
+      for(let i=0;i<n;i++)for(let r=0;r<W-1;r++){const o=b+i*W+r;ix.push(...(f<0?[o,o+1,o+W,o+1,o+W+1,o+W]:[o,o+W,o+1,o+1,o+W,o+W+1]));}}
+    const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(p,3));q.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));q.setAttribute('color',new THREE.Float32BufferAttribute(c,3));q.setIndex(ix);q.computeVertexNormals();return q;};
+  const knives=[1,-1].map(sd=>{const m=new THREE.Mesh(blade(sd,false),dm),h=new THREE.Mesh(blade(sd,true),halo.material);m.position.set(0,cv,-cu);m.add(h);model.add(m);return m;});
+  // fuel channels cut from the socket toward the edge
+  const vg=[];for(const s0 of[.2,.5,.8]){const c=[];for(let i=0;i<=8;i++){const t=.34+.34*i/8,[u,v]=pt(s0+(s0-.5)*.1*i/8,t);c.push([TH(t),v,-u]);}for(const sd of[-1,1])vg.push(P(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(c.map(([x,y,z])=>new THREE.Vector3(sd*(x+.0003),y,z))),10,.0032,5),0xffffff));}
+  const vm=new THREE.MeshBasicMaterial({color:0x200804});model.add(new THREE.Mesh(merge(vg),vm));
+  let ph=0;const cold=new THREE.Color(0x3a0e04),hot=new THREE.Color(C.ember).multiplyScalar(2.2),run=(d,k=0)=>{ph+=d;const sl=Math.sin(ph*30)*.017/Rr*Math.min(1,k);knives[0].rotation.x=sl;knives[1].rotation.x=-sl;vm.color.copy(cold).lerp(hot,Math.min(1,k*(.85+.15*Math.sin(ph*9))+.12));};run(0);
+  const tro=new THREE.InstancedMesh(skull(.034),M.gear,9),d3=new THREE.Object3D();for(let i=0;i<9;i++){d3.position.set((i%3-1)*.036,-.066-(i%2)*.022,-.32-i*.034);d3.rotation.set(-.3+(i%2)*.3,(i%3-1)*.7,(i%3-1)*.4);d3.updateMatrix();tro.setMatrixAt(i,d3.matrix);}tro.count=0;tro.frustumCulled=false;model.add(tro);
   const o=(y,z)=>{const e=new THREE.Object3D();e.position.set(0,y,z);model.add(e);return e;};
-  root.userData={model,tro,run,dm,halo,tip:o(-.14,-1.02),outer:o(-.3,-1.12),inner:o(.08,-.9),spin:0,heat:0};return root;
+  root.userData={model,tro,run,dm,halo,tip:o(-.3,-.86),outer:o(-.3,-1.07),inner:o(-.42,-.6),spin:0,heat:0};return root;
 }
 
 /* ---------- enemies (face +Z) ---------- */
