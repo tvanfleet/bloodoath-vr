@@ -42,7 +42,9 @@ export function grit(m,o){m.userData.g=o;m.onBeforeCompile=s=>{s.uniforms.gN={va
     float cz=(1.-gM)*(1.-oB)*step(diffuseColor.r,diffuseColor.g*1.04);c=mix(c,c*mix(vec3(.55,.6,.5),vec3(1.45,1.3,1.15),smoothstep(.3,.7,gA.r)),cz*.12);c=mix(c,vec3(.17,.075,.03)*(.5+gB.g),gR*mix(.38,.75,gM));c=mix(c,vec3(.6,.6,.58),max(gE*.9,sc*.6));c=mix(c,vec3(.105,.004,.003),clamp(gK*1.7,0.,1.));diffuseColor.rgb=c;}`)
    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor*(.7+gB.g*.6),.62,oB);roughnessFactor=mix(max(roughnessFactor,.84),roughnessFactor,max(gM,oB));roughnessFactor=mix(roughnessFactor,.92,gR);roughnessFactor=mix(roughnessFactor,.3,gE*.8);roughnessFactor=mix(roughnessFactor,.13,clamp(gK*1.6,0.,1.));')
    .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor*=1.-oB;metalnessFactor*=gM;metalnessFactor=mix(metalnessFactor,.1,max(gR*.9,clamp(gK*1.6,0.,1.)));')
-   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{float hh=(gA.r*.9+gB.g*.35+gK*.5)*(1.-oB)*.0022/gP.x;vec3 X=dFdx(-vViewPosition),Y=dFdy(-vViewPosition);vec3 r1=cross(Y,normal),r2=cross(normal,X);float dt=dot(X,r1);vec3 gr=sign(dt)*(dFdx(hh)*r1+dFdy(hh)*r2);normal=normalize(abs(dt)*normal-gr);}');
+   .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{float hh=(gA.r*.9+gB.g*.35+gK*.5)*(1.-oB)*.0022/gP.x;vec3 X=dFdx(-vViewPosition),Y=dFdy(-vViewPosition);vec3 r1=cross(Y,normal),r2=cross(normal,X);float dt=dot(X,r1);vec3 gr=sign(dt)*(dFdx(hh)*r1+dFdy(hh)*r2);normal=normalize(abs(dt)*normal-gr);}')
+   // soft shoulder on reflections, so flat steel never flares to solid white. Glow is left alone
+   .replace('#include <opaque_fragment>','{vec3 q=outgoingLight-totalEmissiveRadiance;float m=max(q.r,max(q.g,q.b));if(m>.16)q*=(.16+.26*(1.-exp(-(m-.16)/1.1)))/m;outgoingLight=q+totalEmissiveRadiance;}\n#include <opaque_fragment>');
 };m.customProgramCacheKey=()=>'grit';return m;}
 function solMaker(low,tag='sol'){const L=new THREE.TextureLoader(),T=(n,srgb)=>{const t=L.load(new URL(`./${tag}_${n}${low?'_s':''}.jpg`,import.meta.url).href);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;},map=T('a',1),nm=T('n'),orm=T('o');
   return (tint,u={value:0})=>{const m=new THREE.MeshStandardMaterial({map,normalMap:nm,normalMapType:THREE.ObjectSpaceNormalMap,roughnessMap:orm,metalnessMap:orm,aoMap:orm,roughness:1,metalness:1,envMapIntensity:1.35});if(tag==='sol')m.color.setRGB(.5*tint,.53*tint,.42*tint);else m.color.setRGB(.74*tint,.72*tint,.68*tint);m.userData={};m.hurt=u;
@@ -96,33 +98,43 @@ export function boxUV(w,h,d,s=.22){const g=new THREE.BoxGeometry(w,h,d),u=g.attr
 
 /* ---------- player weapons ---------- */
 const bolt=(x,y,z,r=.008,rx=0,rz=0)=>P(CY(r,r*1.1,r*.9,6),C.steelD,x,y,z,rx,0,rz);
-// armored fist closed around a bar on Z. sd=-1: the back of the hand is on -X.
+// A LEFT hand closed round a bar on Z (mirror it on x for a right hand). The index finger and thumb are at the -Z end,
+// the back of the hand is -X, the knuckles lead toward -Y and the wrist is at +Y. So a blade whose edge faces -Y lines up with the knuckles.
 // forearm built along +Y from the wrist, so it can be aimed at the elbow
 function forearm(){const g=[],c=(y,a,b,h,col,s=16)=>g.push(P(CY(b,a,h,s),col,0,y,0));g.push(P(SP(.046,14,10),C.leather,0,.005,0));c(.045,.041,.045,.08,C.leather);c(.095,.05,.056,.05,C.iron);c(.118,.058,.06,.014,C.steelD);c(.205,.055,.07,.17,C.blood);c(.292,.072,.075,.018,C.steelD);c(.37,.068,.08,.15,C.iron);c(.452,.083,.086,.02,C.steelD);c(.52,.07,.078,.13,C.leather);
   for(let i=0;i<6;i++){const a=i*1.047;g.push(P(CY(.006,.007,.007,6),C.steelD,Math.sin(a)*.0735,.302,Math.cos(a)*.0735,Math.PI/2*Math.cos(a),0,-Math.PI/2*Math.sin(a)));}g.push(P(RB(.03,.17,.02,.006),C.iron,-.058,.2,0,0,0,-.09),P(RB(.022,.13,.016,.005),C.iron,-.076,.37,0,0,0,-.08));for(const y of[.15,.25])g.push(P(TO(.064,.006,6,20),C.leather,0,y,0,Math.PI/2));return g;}
-function fist(sd,cuff=true,fy=1){const g=[],q=(a0,r,z,w,h,d,c,rr=.008)=>{const a=a0*fy;g.push(P(RB(w,h,d,rr),c,Math.cos(a)*r,Math.sin(a)*r,z,0,0,a+Math.PI/2));},fl=a=>sd<0?a:Math.PI-a;
-  for(let i=0;i<4;i++){const z=-.056+i*.036,k=i===3?.9:1;q(fl(2.45),.053,z,.05,.03,.032*k,C.leather,.013);q(fl(1.45),.053,z,.05,.028,.031*k,C.leather,.013);q(fl(.45),.052,z,.046,.026,.03*k,C.leather,.012);q(fl(-.4),.049,z,.034,.024,.028*k,C.leather,.011);
-    q(fl(2.5),.069,z,.042,.014,.03,C.iron);q(fl(1.45),.068,z,.04,.013,.029,C.iron);q(fl(.5),.066,z,.032,.012,.027,C.iron);g.push(P(SP(.017,8,6),C.steelD,Math.cos(fl(1.97)*fy)*.068,Math.sin(fl(1.97)*fy)*.068,z));}
-  q(fl(-1.75),.05,-.03,.05,.03,.036,C.leather,.013);q(fl(-.95),.053,-.045,.044,.028,.034,C.leather,.012);q(fl(-1.6),.067,-.032,.04,.013,.034,C.iron);
-  g.push(P(RB(.05,.085,.145,.02),C.leather,sd*.055,-.008,.002,0,0,sd*.1),P(RB(.018,.084,.13,.007),C.iron,sd*.084,-.006,0,0,0,sd*.1),P(RB(.016,.05,.09,.006),C.blood,sd*.095,-.004,.0,0,0,sd*.1));for(const z of[-.052,.052])for(const y of[-.035,.025])g.push(bolt(sd*.095,y,z,.006,0,Math.PI/2));
-  if(cuff){const c=(t,a,b,h,col,s=12)=>g.push(P(CY(a,b,h,s),col,sd*(.052+t*.3),-.02-t*.6,.03+t*.78,2.22,0,sd*.25));c(.05,.046,.05,.09,C.leather);c(.13,.06,.066,.07,C.iron);c(.16,.07,.072,.018,C.steelD);c(.25,.064,.08,.15,C.blood);c(.35,.084,.088,.022,C.steelD);c(.43,.08,.095,.14,C.iron);}
+function fist(trig){const g=[],UP=new THREE.Vector3(0,1,0),v=p=>new THREE.Vector3(...p),pol=(d,r,z)=>[Math.cos(d*Math.PI/180)*r,Math.sin(d*Math.PI/180)*r,z];
+  // one finger bone: a leather capsule with an iron plate on its outer side
+  const bone=(p,q,r,plate,out)=>{const A=v(p),B=v(q),d=B.clone().sub(A),l=d.length(),m=A.clone().add(B).multiplyScalar(.5);d.divideScalar(l);const c=new THREE.CapsuleGeometry(r,l,3,9);c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP,d));g.push(P(c,C.leather,m.x,m.y,m.z));
+    if(plate){const o=(out?v(out):new THREE.Vector3(m.x,m.y,0)).addScaledVector(d,-(out?v(out):new THREE.Vector3(m.x,m.y,0)).dot(d)).normalize(),x=new THREE.Vector3().crossVectors(d,o),b=RB(r*1.75,l*.86,r*.62,.004);b.applyMatrix4(new THREE.Matrix4().makeBasis(x,d,o));g.push(P(b,plate,m.x+o.x*r*.86,m.y+o.y*r*.86,m.z+o.z*r*.86));}};
+  const L=[1,1.05,1,.9];
+  for(let i=0;i<4;i++){const z=-.053+i*.034,k=L[i],r=.0142*(i===3?.9:1);let J=[pol(-140,.057,z),pol(-76,.053*k,z),pol(-14,.046*k,z),pol(36,.041,z)];if(i===0&&trig)J=[J[0],...trig];
+    bone(J[0],J[1],r,C.iron,i===0&&trig?[-1,-.1,0]:0);bone(J[1],J[2],r*.95,C.iron,i===0&&trig?[-.6,-1,0]:0);bone(J[2],J[3],r*.9,i===0&&trig?0:C.ironD);g.push(P(SP(.0175,9,7),C.steelD,J[0][0]*1.08,J[0][1]*1.08,z));}
+  // back of the hand, palm heel and wrist
+  g.push(P(RB(.036,.098,.142,.016),C.leather,-.046,.008,-.001),P(RB(.016,.082,.13,.006),C.iron,-.068,.006,-.001),P(RB(.012,.05,.088,.005),C.blood,-.078,.006,-.001));for(const z of[-.05,.05])for(const y of[-.022,.034])g.push(bolt(-.078,y,z,.006,0,Math.PI/2));
+  bone([-.03,.046,.045],[-.026,.048,-.03],.02);
+  // thumb: from the wrist over the top of the bar, resting on the index and middle fingers
+  const T=trig?[[-.03,.046,-.034],[.004,.055,-.066],[.04,.033,-.07],[.052,-.006,-.064]]:[[-.03,.046,-.034],[.002,.056,-.07],[.04,.039,-.066],[.061,.004,-.05]];
+  bone(T[0],T[1],.0205);bone(T[1],T[2],.0168,C.iron);bone(T[2],T[3],.0152,C.iron);g.push(P(SP(.0185,9,7),C.steelD,T[1][0]*1.04,T[1][1]*1.06,T[1][2]));
   return g;}
 export function buildCannon(M){
   const root=new THREE.Group(),model=new THREE.Group();root.add(model);
   const g=[P(RB(.072,.088,.27,.012),C.ironD,0,.075,-.07),P(RB(.08,.03,.22,.008),C.iron,0,.118,-.07),P(CY(.032,.036,.27,14),C.steelD,0,.082,-.33,Math.PI/2),P(CY(.047,.05,.075,12),C.iron,0,.082,-.45,Math.PI/2),P(CY(.052,.052,.016,12),C.steelD,0,.082,-.482,Math.PI/2),P(CY(.024,.024,.01,12),0x050505,0,.082,-.4915,Math.PI/2),
-    P(RB(.046,.16,.062,.014),C.leather,0,-.02,.015,.28),P(CY(.064,.064,.115,16),C.steelD,0,.06,-.135,0,0,Math.PI/2),P(CY(.05,.05,.122,16),C.ironD,0,.06,-.135,0,0,Math.PI/2),P(CY(.018,.018,.13,8),C.steelD,0,.06,-.135,0,0,Math.PI/2),
+    P(RB(.046,.16,.062,.014),C.leather,0,-.03,.022,-.28),P(CY(.064,.064,.115,16),C.steelD,0,.06,-.135,0,0,Math.PI/2),P(CY(.05,.05,.122,16),C.ironD,0,.06,-.135,0,0,Math.PI/2),P(CY(.018,.018,.13,8),C.steelD,0,.06,-.135,0,0,Math.PI/2),
     P(RB(.018,.022,.2,.005),C.steelD,0,.14,-.09),P(RB(.016,.03,.022,.004),C.steelD,0,.155,-.18),P(RB(.05,.035,.22,.01),C.iron,0,.035,-.3),P(RB(.014,.05,.07,.005),C.steelD,0,.0,-.055),
     P(CY(.01,.01,.22,7),C.ironD,.046,.045,-.25,Math.PI/2),P(CY(.01,.01,.22,7),C.ironD,-.046,.045,-.25,Math.PI/2)];
   for(let i=0;i<5;i++)g.push(P(CY(.041,.041,.009,14),C.ironD,0,.082,-.24-i*.032,Math.PI/2));for(const s of[-1,1])for(const[y,z]of[[.05,-.02],[.1,-.02],[.1,.05],[.05,.05]])g.push(bolt(s*.037,y,z,.007,0,Math.PI/2));
   for(let i=0;i<6;i++){const a=i*1.047;g.push(P(CY(.011,.011,.12,8),0x0a0a0a,0,.06+Math.sin(a)*.04,-.135+Math.cos(a)*.04,0,0,Math.PI/2));}
-  const f=merge(fist(1,false));f.applyMatrix4(new THREE.Matrix4().makeRotationX(-Math.PI/2+.28));f.translate(0,-.035,.02);g.push(f,
-    P(CY(.045,.052,.08,10),C.leather,.03,-.05,.11,Math.PI/2),P(CY(.062,.066,.06,12),C.iron,.033,-.055,.16,Math.PI/2),P(CY(.07,.07,.014,12),C.steelD,.034,-.057,.19,Math.PI/2),P(CY(.064,.08,.16,12),C.blood,.036,-.065,.26,Math.PI/2),P(CY(.084,.088,.02,12),C.steelD,.038,-.07,.345,Math.PI/2),P(RB(.05,.016,.13,.006),C.iron,.036,.012,.26,-.1),skull(.03,.036,.035,.21,-.5),skull(.04,-.074,.06,-.135,0,-1.3));
+  g.push(skull(.04,-.074,.06,-.135,0,-1.3));
+  // the hand on the grip: index end up, knuckles forward, finger on the trigger. Mirrored by hand.scale.x
+  const hand=new THREE.Group(),arm=new THREE.Group(),hm=new THREE.Matrix4().makeRotationX(Math.PI/2-.28).setPosition(0,-.035,.024),hi=hm.clone().invert(),hf=merge(fist([[-.036,.003,-.066],[-.02,.001,-.087],[.008,0,-.082]].map(p=>new THREE.Vector3(...p).applyMatrix4(hi).toArray())));
+  hf.applyMatrix4(hm);hand.add(new THREE.Mesh(hf,M.gear),arm);arm.position.set(-.04,.052,.012).applyMatrix4(hm);arm.add(new THREE.Mesh(merge(forearm()),M.gear));hand.scale.x=-1;model.add(hand);
   model.add(new THREE.Mesh(merge(g),M.gear));
   model.add(new THREE.Mesh(merge([P(RB(.084,.008,.06,.003),0xffffff,0,.095,-.06),P(TO(.036,.004,5,14),0xffffff,0,.082,-.49)]),M.ember));
   const c=document.createElement('canvas');c.width=128;c.height=64;const tex=canvasTex(c,true);
   const scr=new THREE.Mesh(new THREE.PlaneGeometry(.062,.031),new THREE.MeshBasicMaterial({map:tex,fog:false}));scr.position.set(0,.146,.05);scr.rotation.x=-.5;model.add(scr);
   const muzzle=new THREE.Object3D();muzzle.position.set(0,.082,-.5);model.add(muzzle);
-  root.userData={model,muzzle,kick:0,shown:'',draw(t){if(t===this.shown)return;this.shown=t;const x=c.getContext('2d');x.fillStyle='#120a04';x.fillRect(0,0,128,64);x.fillStyle='#ffb35c';x.font='700 50px Rajdhani,Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,64,36);tex.needsUpdate=true;}};return root;
+  root.userData={model,hand,arm,muzzle,kick:0,shown:'',draw(t){if(t===this.shown)return;this.shown=t;const x=c.getContext('2d');x.fillStyle='#120a04';x.fillRect(0,0,128,64);x.fillStyle='#ffb35c';x.font='700 50px Rajdhani,Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,64,36);tex.needsUpdate=true;}};return root;
 }
 // The Kilnmaw: a bearded war axe fed from the furnace. Forged wedge blade, no moving teeth; the edge burns when opened up.
 export function buildSaw(M){
@@ -150,7 +162,7 @@ export function buildSaw(M){
   for(const e of[.07,.93])for(const t of[.42,.56,.69])face(e,t,(s,x,v,z)=>g.push(bolt(x*.9,v,z,.007,0,Math.PI/2)));
   for(let i=0;i<17;i++)g.push(P(CY(.0275+(i%3)*.0012,.0275+((i+1)%3)*.0012,.026,10),i%4?C.leather:0x382b22,0,0,-.29+i*.0235,Math.PI/2+.22,0,.1));
   {const c=new THREE.CatmullRomCurve3([[.02,.05,-.72],[.045,.09,-.6],[.03,.06,-.46],[.026,.03,-.34]].map(p=>new THREE.Vector3(...p)));g.push(P(new THREE.TubeGeometry(c,22,.009,7),C.ironD));for(let i=0;i<18;i++){const p=c.getPoint(i/17);g.push(P(new THREE.TorusGeometry(.0095,.0026,4,8),C.steelD,p.x,p.y,p.z,.3));}}
-  const hand=new THREE.Group(),arm=new THREE.Group();hand.position.z=.02;hand.add(new THREE.Mesh(merge(fist(-1,false,-1)),M.gear),arm);arm.position.set(-.04,.052,.012);arm.rotation.order='YXZ';arm.add(new THREE.Mesh(merge(forearm()),M.gear));model.add(hand);g.push(skull(.058,0,.082,-.5,-.3,0,0,'hi'));for(const s of[-1,1])g.push(P(new THREE.TorusGeometry(.055,.0035,5,16),C.steelD,0,.04,-.5+s*.012));
+  const hand=new THREE.Group(),arm=new THREE.Group();hand.position.z=.02;hand.add(new THREE.Mesh(merge(fist()),M.gear),arm);arm.position.set(-.04,.052,.012);arm.rotation.order='YXZ';arm.add(new THREE.Mesh(merge(forearm()),M.gear));model.add(hand);g.push(skull(.058,0,.082,-.5,-.3,0,0,'hi'));for(const s of[-1,1])g.push(P(new THREE.TorusGeometry(.055,.0035,5,16),C.steelD,0,.04,-.5+s*.012));
   model.add(new THREE.Mesh(merge(g),M.gear));
   // the cutting edge: two serrated blades, side by side, sliding in opposite directions along the arc like an electric knife
   const dm=grit(new THREE.MeshStandardMaterial({vertexColors:true,metalness:.7,roughness:.3,envMapIntensity:2.2,emissive:C.ember,emissiveIntensity:0,side:THREE.DoubleSide}),{sc:2.4,edge:1e5,blood:.7,rust:.03}),halo=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({...M.add,vertexColors:true,opacity:0,side:THREE.DoubleSide}));

@@ -85,20 +85,21 @@ const dot=new THREE.Mesh(new THREE.SphereGeometry(.03,8,6),new THREE.MeshBasicMa
 const mf=new THREE.Mesh(new THREE.ConeGeometry(.11,.42,7,1,true).rotateX(-Math.PI/2).translate(0,0,-.2),M.beamE);mf.visible=false;gu.muzzle.add(mf);
 const ctrl={},grip={};for(let i=0;i<2;i++){const c=renderer.xr.getController(i),g=renderer.xr.getControllerGrip(i);rig.add(c,g);c.addEventListener('connected',e=>{const h=e.data.handedness==='left'?'left':'right';ctrl[h]=c;grip[h]=g;});c.addEventListener('disconnected',()=>{for(const h of['left','right'])if(ctrl[h]===c){delete ctrl[h];delete grip[h];}});}
 const gunH=()=>set.hand==='left'?'left':'right',sawH=()=>set.hand==='left'?'right':'left';
-const SB={p:[-.56,-.4,-.66],r:[.6,-.92,.12]};
+// how the axe is carried on a flat screen: grip, haft direction, elbow
+const PO={p:[-.3,-.33,-.8],h:[-.2,.8,-.52],hp:[-.27,-.3,-.76],hh:[-.06,.8,-.56],e:[-.98,-.82,.02]};
 function mount(){const xr=renderer.xr.isPresenting,g=GL&&xr,sd=set.hand==='left'?-1:1;const gp=xr&&ctrl[gunH()]?.visible?ctrl[gunH()]:camera,sg=xr?(grip[sawH()]?.visible?grip[sawH()]:ctrl[sawH()]?.visible?ctrl[sawH()]:camera):camera;
-  if(gun.parent!==gp)gp.add(gun);if(gp===camera){const b=S.sprint&&!xr?1:0;gun.scale.setScalar(g?.6:.8);gun.position.set((g?.2:.31)*sd,(g?-.17:-.29)-b*.03,-.52);gun.rotation.set(b*.35,b*.4*sd,0);}else{gun.scale.setScalar(1);gun.position.set(0,-.035,.06);gun.rotation.set(0,0,0);}
+  if(gun.parent!==gp)gp.add(gun);if(gp===camera){const b=S.sprint&&!xr?1:0;gun.scale.setScalar(g?.6:.8);gun.position.set((g?.2:.31)*sd,(g?-.17:-.29)-b*.03,-.52);gun.rotation.set(b*.35,b*.4*sd,0);}else{gun.scale.setScalar(1);gun.position.set(0,-.035,.06);gun.rotation.set(0,0,0);}gu.hand.scale.x=-sd;gu.arm.rotation.set(gp===camera?2:1.72,0,gp===camera?-.14:0);
   if(saw.parent!==sg){sg.add(saw);tipOk=false;}if(sg===camera){saw.scale.setScalar(g?.52:.78);poseSaw(sd,g);}else{saw.scale.setScalar(1);saw.position.set(0,0,0);saw.rotation.set(0,0,0);su.hand.scale.x=sd;su.hand.rotation.z=0;su.arm.rotation.set(.5,0,.04*sd);}
   lz.visible=xr&&gp!==camera;dot.visible=lz.visible&&S.mode==='play';}
 const qa=new THREE.Quaternion(),qb=new THREE.Quaternion(),eA=new THREE.Euler(),mA=new THREE.Matrix4(),vx=V(),vy=V(),vz=V(),pA=V(),SWT=.38,CYC=[-2.45,-.7,-1.57,3.14,0];
 // the swing travels along S.swA, an angle on the screen: 0 right, pi/2 up, -pi/2 down
 function startSwing(ang){S.swA=ang===undefined?CYC[S.swN=((S.swN??-1)+1)%CYC.length]:ang;const y=Math.sin(S.swA);S.swK=y<-.78?'chop':y>.62?'rise':'cleave';S.swT=0;S.swHit=false;fx.swing();}
-function poseSaw(sd,g){let p=g?[-.26,-.2,-.5]:SB.p,r=SB.r;if(S.bz>0||IN.rev&&!renderer.xr.isPresenting){p=[-.4,-.34,-.62];r=[.4,-.72,0];}pA.set(p[0]*sd,p[1]+Math.sin(S.t*2)*.004,p[2]);qa.setFromEuler(eA.set(r[0],r[1]*sd,r[2]*sd));let w=0;
+function poseSaw(sd,g){const hot=S.bz>0||IN.rev&&!renderer.xr.isPresenting,p=g?[-.26,-.2,-.5]:hot?PO.hp:PO.p,h=hot?PO.hh:PO.h;pA.set(p[0]*sd,p[1]+Math.sin(S.t*2)*.004,p[2]);vz.set(-h[0]*sd,-h[1],-h[2]).normalize();vy.set(PO.e[0]*sd,PO.e[1],PO.e[2]).sub(pA);vy.addScaledVector(vz,-vy.dot(vz)).normalize();vx.crossVectors(vy,vz);qa.setFromRotationMatrix(mA.makeBasis(vx,vy,vz));let w=0;
   if(S.swT>=0){const k=S.swT/SWT,e=k<.2?0:Math.min(1,(k-.2)/.4),q=e*e*(3-2*e),an=lerp(-1.3,1.12,q),dx=Math.cos(S.swA),dy=Math.sin(S.swA),s=Math.sin(an),c=Math.cos(an);w=k<.2?k/.2:k>.72?Math.max(0,(1-k)/.28):1;w=w*w*(3-2*w);
     vz.set(-dx*s,-dy*s,c);vy.set(-dx*c,-dy*c,-s);vx.crossVectors(vy,vz);mA.makeBasis(vx,vy,vz);qb.setFromRotationMatrix(mA);qa.slerp(qb,w);tv.set(-.1*sd+dx*lerp(-.26,.24,q),-.16+dy*lerp(-.22,.2,q),-.44-.1*Math.sin(q*3.14));pA.lerp(tv,w);}
   saw.position.lerp(pA,.65);saw.quaternion.slerp(qa,.65);poseArm(sd);}
-// point the forearm from the fist to where the elbow would be
-const el=V(),wr=V();function poseArm(sd){saw.updateMatrix();el.set(-.42*sd,-.66,.1).applyMatrix4(mA.copy(saw.matrix).invert());su.hand.scale.x=sd;el.sub(wr.set(0,0,.02));const a=Math.atan2(-el.x*sd,el.y);su.hand.rotation.z=a*sd;const l=Math.hypot(el.x,el.y);su.arm.rotation.set(cl(Math.atan2(el.z,l),-.5,1.25),0,0);}
+// the forearm leaves the wrist toward the elbow, as far as a wrist can bend. The fist itself never turns on the haft
+const el=V(),YU=V(0,1,0);function poseArm(sd){saw.updateMatrix();el.set(-.5*sd,-.75,.05).applyMatrix4(mA.copy(saw.matrix).invert());el.x*=sd;el.sub(su.arm.position);el.z-=.02;el.normalize();const l=Math.hypot(el.x,el.z)||1,a=Math.acos(cl(el.y,-1,1)),m=lerp(.8,1.38,cl(el.z/l,0,1));if(a>m){const s=Math.sin(m);el.set(el.x/l*s,Math.cos(m),el.z/l*s);}su.hand.scale.x=sd;su.hand.rotation.z=0;su.arm.quaternion.setFromUnitVectors(YU,el);}
 /* saw trail */
 const TR=16,tpos=new Float32Array(TR*6),tcol=new Float32Array(TR*6),tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.BufferAttribute(tpos,3));tg.setAttribute('color',new THREE.BufferAttribute(tcol,3));{const ix=[];for(let i=0;i<TR-1;i++){const a=i*2;ix.push(a,a+1,a+2,a+1,a+3,a+2);}tg.setIndex(ix);}
 const trail=new THREE.Mesh(tg,new THREE.MeshBasicMaterial({...M.add,vertexColors:true,side:THREE.DoubleSide}));trail.frustumCulled=false;scene.add(trail);
@@ -500,5 +501,5 @@ xb.onclick=async()=>{AU.start();const ar=AURA&&set.world==='clear'&&modes.includ
     await renderer.xr.setSession(s);const bl=s.renderState.baseLayer;const hh=bl?.framebufferHeight||1800;for(const m of ptMat)m.uniforms.uH.value=hh;glass(ar);applyGfx();fit();begin();try{const fr=s.supportedFrameRates;if(fr?.includes?.(72))s.updateTargetFrameRate?.(72);}catch{}}
   catch(e){$('note').textContent=`Could not start (${e.message}). Open the page directly in the headset's browser, not inside a preview.`;}};
 setLevel(1);resetWorld(0);pod.visible=false;W.crater.visible=false;applyGfx();resize();for(const w of[600,700])document.fonts?.load(w+' 40px Rajdhani');$('loading')?.remove();
-window.__g={BS,M,setLevel,nextLevel,berserk,startSwing,get W(){return W;},get gate(){return gate;},nades,toss,tryDodge,nearMiss,S,IN,rig,camera,foes,head,fwd,step,render,spawn,hitStruct,V,glass,set,bolts,fire,touch,pend,keys,renderer,kill,saw,gun,loop,scene,setPitch:p=>{pitch=p;},enterPhase,newGame,su,tipSpeed:()=>tipSp};
+window.__g={BS,M,setLevel,nextLevel,berserk,startSwing,get W(){return W;},get gate(){return gate;},nades,toss,tryDodge,nearMiss,S,IN,rig,camera,foes,head,fwd,step,render,spawn,hitStruct,V,glass,set,bolts,fire,touch,pend,keys,renderer,kill,saw,gun,loop,scene,setPitch:p=>{pitch=p;},enterPhase,newGame,su,gu,PO,tipSpeed:()=>tipSp};
 if(!window.__TEST)renderer.setAnimationLoop(loop);
