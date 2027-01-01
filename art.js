@@ -38,13 +38,13 @@ export function grit(m,o){m.userData.g=o;m.onBeforeCompile=s=>{s.uniforms.gN={va
     float cv=length(fwidth(normalize(vNormal)))/max(length(fwidth(vViewPosition)),1e-5);gE=smoothstep(gP.y*.55,gP.y*1.5,cv)*smoothstep(.3,.55,gA.r*.7+gB.g*.4)*mt;
     gR=smoothstep(.5,.68,gA.r*.72+gB.g*.34)*gP.w*(1.-oB)*(1.-gE);gK=smoothstep(.4,.75,gA.b*.85+gB.b*.28)*gP.z*mix(1.,.5,oB);
     float sc=smoothstep(.72,.95,gB.a)*mt*.55;vec3 c=diffuseColor.rgb*mix(.5+gA.r*.95,1.,oB)*(.82+gB.g*.36);
-    float cz=(1.-gM)*(1.-oB)*step(diffuseColor.r,diffuseColor.g*1.04);c=mix(c,c*mix(vec3(.55,.6,.5),vec3(1.45,1.3,1.15),smoothstep(.42,.6,gA.r)),cz*.55);c=mix(c,vec3(.17,.075,.03)*(.5+gB.g),gR*mix(.38,.75,gM));c=mix(c,vec3(.6,.6,.58),max(gE*.9,sc*.6));c=mix(c,vec3(.105,.004,.003),clamp(gK*1.7,0.,1.));diffuseColor.rgb=c;}`)
+    float cz=(1.-gM)*(1.-oB)*step(diffuseColor.r,diffuseColor.g*1.04);c=mix(c,c*mix(vec3(.55,.6,.5),vec3(1.45,1.3,1.15),smoothstep(.3,.7,gA.r)),cz*.12);c=mix(c,vec3(.17,.075,.03)*(.5+gB.g),gR*mix(.38,.75,gM));c=mix(c,vec3(.6,.6,.58),max(gE*.9,sc*.6));c=mix(c,vec3(.105,.004,.003),clamp(gK*1.7,0.,1.));diffuseColor.rgb=c;}`)
    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor*(.7+gB.g*.6),.62,oB);roughnessFactor=mix(max(roughnessFactor,.84),roughnessFactor,max(gM,oB));roughnessFactor=mix(roughnessFactor,.92,gR);roughnessFactor=mix(roughnessFactor,.3,gE*.8);roughnessFactor=mix(roughnessFactor,.13,clamp(gK*1.6,0.,1.));')
    .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor*=1.-oB;metalnessFactor*=gM;metalnessFactor=mix(metalnessFactor,.1,max(gR*.9,clamp(gK*1.6,0.,1.)));')
    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{float hh=(gA.r*.9+gB.g*.35+gK*.5)*(1.-oB)*.0022/gP.x;vec3 X=dFdx(-vViewPosition),Y=dFdy(-vViewPosition);vec3 r1=cross(Y,normal),r2=cross(normal,X);float dt=dot(X,r1);vec3 gr=sign(dt)*(dFdx(hh)*r1+dFdy(hh)*r2);normal=normalize(abs(dt)*normal-gr);}');
 };m.customProgramCacheKey=()=>'grit';return m;}
-function solMaker(low){const L=new THREE.TextureLoader(),T=(n,srgb)=>{const t=L.load(new URL(`./sol_${n}${low?'_s':''}.jpg`,import.meta.url).href);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;},map=T('a',1),nm=T('n'),orm=T('o');
-  return tint=>{const u={value:0},m=new THREE.MeshStandardMaterial({map,normalMap:nm,normalMapType:THREE.ObjectSpaceNormalMap,roughnessMap:orm,metalnessMap:orm,aoMap:orm,roughness:1,metalness:1,envMapIntensity:1.35});m.color.setRGB(.74*tint,.72*tint,.66*tint);m.userData={};m.hurt=u;
+function solMaker(low,tag='sol'){const L=new THREE.TextureLoader(),T=(n,srgb)=>{const t=L.load(new URL(`./${tag}_${n}${low?'_s':''}.jpg`,import.meta.url).href);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;},map=T('a',1),nm=T('n'),orm=T('o');
+  return (tint,u={value:0})=>{const m=new THREE.MeshStandardMaterial({map,normalMap:nm,normalMapType:THREE.ObjectSpaceNormalMap,roughnessMap:orm,metalnessMap:orm,aoMap:orm,roughness:1,metalness:1,envMapIntensity:1.35});if(tag==='sol')m.color.setRGB(.5*tint,.53*tint,.42*tint);else m.color.setRGB(.74*tint,.72*tint,.68*tint);m.userData={};m.hurt=u;
     m.onBeforeCompile=s=>{s.uniforms.gN={value:gritTex()};s.uniforms.uH=u;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 oP;').replace('#include <begin_vertex>','#include <begin_vertex>\noP=position;');
       s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 oP;uniform sampler2D gN;uniform float uH;float wB;').replace('#include <map_fragment>','#include <map_fragment>\n{diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11))),diffuseColor.rgb,.74);float q=texture2D(gN,oP.xy*1.7).r*.5+texture2D(gN,oP.zy*1.7+.3).r*.5+(texture2D(gN,oP.xy*6.).g-.5)*.22;wB=smoothstep(.72-uH*.2,.78-uH*.2,q)*step(.01,uH);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.3,.03,.02)+vec3(.035,.001,.0),wB*.92);}').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.22,wB*.8);');};m.customProgramCacheKey=()=>'sol';return m;};}
 let LITE=false;
@@ -66,7 +66,7 @@ export function makeMaterials(low){LITE=low;
     pale:S({map:plate.map,normalMap:plate.normalMap,color:0x86847e,roughness:.6,metalness:.2}),
     metal:grit(S({color:0x4b4f52,roughness:.5,metalness:.8}),{sc:.55,edge:1e5,blood:.1,rust:1}),
     gear:grit(S({vertexColors:true,roughness:.46,metalness:.9}),{sc:2.1,edge:30,blood:.5,rust:.4}),
-    foeMat:()=>grit(S({vertexColors:true,roughness:.5,metalness:.8}),{sc:1.9,edge:26,blood:.25,rust:.6}),solMat:solMaker(low),
+    foeMat:()=>grit(S({vertexColors:true,roughness:.5,metalness:.8}),{sc:1.9,edge:26,blood:.07,rust:.22}),solMat:solMaker(low),headMat:solMaker(low,'hed'),
     teal:B(C.teal,1.8), ember:B(C.ember,1.9), hot:B(C.emberHot,2),
     beamT:B(C.teal,.5,{...add,side:THREE.DoubleSide}), beamE:B(C.ember,.6,{...add,side:THREE.DoubleSide}), add,
   };
@@ -167,7 +167,7 @@ const W=0xffffff;
 function part(n,py=0){const d=SD[n],g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(new Int16Array(u8(d.p)),v=>v/16000),3));g.setAttribute('normal',new THREE.BufferAttribute(Float32Array.from(new Int8Array(u8(d.q)),v=>v/127),3));g.setAttribute('uv',new THREE.BufferAttribute(Float32Array.from(new Uint16Array(u8(d.t)),v=>v/65535),2));g.setIndex(new THREE.BufferAttribute(new Uint16Array(u8(d.i)),1));if(py)g.translate(0,-py,0);return g;}
 // Soldiers in olive drab. Invented kit, no real unit markings.
 export function buildFoes(){
-  const F={},base={torso:part('torso'),head:part('head',1.66),armR:part('armR'),armL:part('armL'),leg:part('thigh'),shin:part('shin')},G1=0x6b774a,G2=0x4e5838,GK=0x34373b,chem=P(CY(.0065,.0065,.06,8),W,.128,1.45,.128,.1),lamp=P(CY(.0125,.0125,.006,12),W,.128,-.126,.582,Math.PI/2);
+  const F={},base={torso:part('torso'),heads:[0,1,2,3].map(k=>part('head'+k,1.66)),armR:part('armR'),armL:part('armL'),leg:part('thigh'),shin:part('shin')},G1=0x6b774a,G2=0x4e5838,GK=0x34373b,chem=P(CY(.0065,.0065,.06,8),W,.128,1.45,.128,.1),lamp=P(CY(.0125,.0125,.006,12),W,.128,-.126,.582,Math.PI/2);
   const pv={arm:[.235,1.49],leg:[.088,.92]};
   F.rifle={...base,glow:chem,glowR:lamp,pv,muz:[.1,-.124,.87],muzArm:true};F.sentry=F.rifle;
   F.stalker={...base,armR:part('armK'),glow:chem,pv,muz:[0,1.4,.5]};F.stalker.armL=F.stalker.armR;
