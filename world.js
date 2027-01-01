@@ -1,14 +1,14 @@
 // Level: ash plain, two shield pylons, the fortress, and the lander.
 import * as THREE from 'three';
-import {C,P,RB,CY,SP,merge,boxUV,fbm,skull} from './art.js';
+import {C,P,RB,CY,SP,merge,boxUV,fbm,skull,skullGeo} from './art.js';
 export const FZ=-70,FX=26,FB=-120;
-export function buildWorld(scene,M){
+export function buildWorld(scene,M,low){
   const cols=[],batch={},W={cols,structs:[],fires:[]};
   const put=(mat,g,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{(batch[mat]??=[]).push(P(g,0xffffff,x,y,z,rx,ry,rz));};
   const col=(x,z,w,d,h,extra={})=>{const c={minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2,minY:0,maxY:h,active:true,...extra};cols.push(c);return c;};
   const box=(mat,w,h,d,x,y,z,solid=true)=>{put(mat,boxUV(w,h,d),x,y,z);if(solid)col(x,z,w,d,y+h/2);};
   /* ground */
-  const gg=new THREE.PlaneGeometry(760,760,130,130);gg.rotateX(-Math.PI/2);const gp=gg.attributes.position,gc=new Float32Array(gp.count*3),guv=gg.attributes.uv;
+  const gg=new THREE.PlaneGeometry(760,760,low?90:130,low?90:130);gg.rotateX(-Math.PI/2);const gp=gg.attributes.position,gc=new Float32Array(gp.count*3),guv=gg.attributes.uv;
   for(let i=0;i<gp.count;i++){const x=gp.getX(i),z=gp.getZ(i),r=Math.max(Math.abs(x)-62,z-34,-z-126,0),n=fbm(x/760+.5,z/760+.5,14,4,40);gp.setY(i,r>0?Math.min(1,r/70)*(n*46-9)-Math.min(r,2)*.05:0);const k=.55+n*.8;gc[i*3]=k;gc[i*3+1]=k*.99;gc[i*3+2]=k*.98;guv.setXY(i,x/11,z/11);}
   gg.setAttribute('color',new THREE.BufferAttribute(gc,3));gg.computeVertexNormals();const ground=new THREE.Mesh(gg,M.ground);ground.receiveShadow=true;scene.add(ground);W.ground=ground;
   /* fortress */
@@ -37,20 +37,28 @@ export function buildWorld(scene,M){
     else{const s=1.5+R();const g=new THREE.DodecahedronGeometry(s,1);const a=g.attributes.position;for(let j=0;j<a.count;j++){const f=.8+.45*fbm(a.getX(j)*.2+.5,a.getY(j)*.2+a.getZ(j)*.13+.5,4,2,i);a.setXYZ(j,a.getX(j)*f,a.getY(j)*f*.85,a.getZ(j)*f);}g.computeVertexNormals();put('rock',g,x,s*.35,z,0,R()*6);col(x,z,s*1.6,s*1.6,s*1.05);}}
   for(let i=0;i<60;i++){const a=R()*6.28,r=50+R()*110,x=Math.cos(a)*r,z=Math.sin(a)*r-30;if(Math.abs(x)<58&&z>-124&&z<36)continue;const s=1.5+R()*5;put('rock',new THREE.DodecahedronGeometry(s,0),x,0,z,R()*3,R()*3,0);}
 for(const[r0,hh,k]of[[300,64,51],[240,38,57]]){const n=220,g=new THREE.PlaneGeometry(1,1,n,3),p=g.attributes.position;for(let i=0;i<p.count;i++){const c=i%(n+1),row=i/(n+1)|0,u=(c%n)/n,a=u*Math.PI*2,rg=1-Math.abs(fbm(u,.3,9,5,k)*2-1),h=hh*(.18+Math.pow(rg,3)*1.1),f=1-row/3;const r=r0+(1-f)*-46+(fbm(u,.7,30,2,k+3)-.5)*26*(row%3?1:0);p.setXYZ(i,Math.sin(a)*r,-6+h*Math.pow(f,1.5),Math.cos(a)*r-40);}g.computeVertexNormals();put('peak',g);}
-  for(const[x,z]of[[-15,-22],[18,-30]]){W.fires.push([x,1.4,z]);put('metal',RB(4.6,1.5,2.4,.3),x,.7,z,0,.5,.12);put('metal',CY(.5,.7,2.4,7),x+1,1.7,z,.9,0,.5);put('metal',boxUV(3,.1,1.2),x-2,.8,z+1,.4,.3,.7);col(x,z,4.2,3,2);}
+  for(const f of[[-15,.8,-27.5,.8],[17,.5,-22,.7],[-23,1.2,-46,1],[24,.6,-55,.9],[-38,4.2,-44,1.3],[40,7.4,-30,1.4],[6,.3,-40,.6],[-11,.3,-95,.7],[12,.3,-86,.7],[-5,.4,-57,.7]])W.fires.push(f);for(const[x,z]of[[-15,-22],[18,-30]]){W.fires.push([x,1.4,z,1]);put('metal',RB(4.6,1.5,2.4,.3),x,.7,z,0,.5,.12);put('metal',CY(.5,.7,2.4,7),x+1,1.7,z,.9,0,.5);put('metal',boxUV(3,.1,1.2),x-2,.8,z+1,.4,.3,.7);col(x,z,4.2,3,2);}
   /* the ossuary: skull courses in the walls, heaps, stakes, ribs, gibbets */
   const sk=[],Sk=(x,y,z,ry,s=.34,rx=0)=>sk.push([x,y,z,ry,s,rx]);
   for(let x=-23;x<=23;x+=.86)if(Math.abs(x)>8.2){Sk(x,10.2,FZ+1.3,0,.36);if(Math.abs(x*7%3)>1)Sk(x,3.1,FZ+1.3,0,.36);}for(let x=-4;x<=4;x+=.8)Sk(x,10.3,FZ+1.6,0,.42);for(const s of[-1,1])for(let y=2;y<15;y+=.95)Sk(s*7.1,y,FZ+2.55,0,.38);
   for(let z=FZ-6;z>FB+12;z-=1.3)for(const s of[-1,1])Sk(s*(FX-1.3),3,z,-s*Math.PI/2,.38);
   for(const[x,z,n]of[[-5,-12,26],[12,-15,20],[-19,-26,26],[17,-36,24],[-12,-42,28],[4,-60,20],[-10,-63,24],[11,-63,24],[-19,-80,24],[19,-80,24],[-7,-105,26],[7,-105,26]])for(let i=0;i<n;i++){const l=i<n*.55?0:i<n*.85?1:2,r=(1.5-l*.5)*Math.sqrt(R()),a=R()*6.28;Sk(x+Math.cos(a)*r,.2+l*.38,z+Math.sin(a)*r,R()*6.28,.27+R()*.08,R()*1.2-.5);}
-  const im=new THREE.InstancedMesh(skull(1,0,0,0,0,0,0,true,0xffffff),new THREE.MeshLambertMaterial({vertexColors:true}),sk.length+44),o=new THREE.Object3D(),tc=new THREE.Color();
+  const o=new THREE.Object3D(),tc=new THREE.Color();
   for(let i=0;i<20;i++){let x,z,k=0;do{x=-40+R()*80;z=-62+R()*66;}while((Math.hypot(x,z-4)<9||Math.abs(x)<3.5)&&k++<30);const h=2.6+R()*1.6,t=(R()-.5)*.3;put('wood',CY(.05,.1,h,6),x,h/2,z,t,0,t);Sk(x-t*h*.5,h+.1,z+t*h*.5,Math.atan2(-x,4-z)+(R()-.5),.33);if(R()<.6)Sk(x-t*h*.33,h-.65,z+t*h*.33,R()*6,.29);}
-  sk.slice(0,sk.length).forEach(([x,y,z,ry,s,rx],i)=>{if(i>=im.instanceMatrix.count)return;o.position.set(x,y,z);o.rotation.set(rx,ry,0,'YXZ');o.scale.setScalar(s);o.updateMatrix();im.setMatrixAt(i,o.matrix);const v=.32+R()*.42,b=R()<.35?.45:.88;im.setColorAt(i,tc.setRGB(v*1.05,v*b,v*b*.82));});im.count=Math.min(sk.length,im.instanceMatrix.count);im.castShadow=true;scene.add(im);
+  // real skulls, grouped in blocks so the near ones use the detailed sculpt and far ones a light one
+  const cell={};for(const s of sk)(cell[Math.floor(s[0]/11)+','+Math.floor(s[2]/11)]??=[]).push(s);W.skulls=[];const sm=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.68,metalness:0,envMapIntensity:.7});
+  for(const k in cell){const l=cell[k],mk=g=>{const m=new THREE.InstancedMesh(skullGeo(g),sm,l.length);scene.add(m);return m;},n=mk(low?'vr':'mid'),f=mk('lo');n.castShadow=true;n.visible=false;let cx=0,cz=0;l.forEach(([x,y,z,ry,s,rx],i)=>{o.position.set(x,y,z);o.rotation.set(rx,ry,(R()-.5)*.25,'YXZ');o.scale.setScalar(s*.92);o.updateMatrix();const v=.42+R()*.5,b=R();tc.setRGB(v,v*(b<.25?.62:.96),v*(b<.25?.5:.9));for(const m of[n,f]){m.setMatrixAt(i,o.matrix);m.setColorAt(i,tc);}cx+=x/l.length;cz+=z/l.length;});n.computeBoundingSphere();f.computeBoundingSphere();W.skulls.push({n,f,cx,cz});}
+  // wreckage: lattice girders, slabs, hanging cable, rubble
+  const truss=(x,z,l,ry,rz,y)=>{const q=new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,ry,rz,'YXZ')),new THREE.Vector3(1,1,1)),s=.42,p=[];for(const[a,b]of[[-1,-1],[-1,1],[1,-1],[1,1]])p.push(P(boxUV(l,.11,.11),0xffffff,0,a*s,b*s));const n=Math.round(l/.9);for(let i=0;i<=n;i++){const X=-l/2+i*l/n;for(const b of[-1,1]){p.push(P(boxUV(.06,s*2,.06),0xffffff,X,0,b*s));if(i<n){const L=Math.hypot(l/n,s*2);p.push(P(boxUV(L,.05,.05),0xffffff,X+l/n/2,0,b*s,0,0,(i%2?1:-1)*Math.atan2(s*2,l/n)));}p.push(P(boxUV(.05,.05,s*2),0xffffff,X,b*s,0));}}for(const g of p){g.applyMatrix4(q);put('metal',g);}};
+  truss(-13,-27,10,.5,.42,2.2);truss(15,-21,9,-.7,.3,1.7);truss(-24,-47,12,1.2,.5,3);truss(22,-55,11,2.3,.36,2.3);truss(-38,-36,14,.2,1.2,6.2);truss(36,-38,15,-.4,1.32,7);truss(-6,-57,7,.15,.2,1);truss(-20,-8,9,-.3,.35,1.8);
+  for(const[x,z]of[[-38,-44],[40,-30],[-42,-12],[41,-56]]){for(let f=0;f<3;f++){put('wall',boxUV(9-f*1.5,.4,7),x+f*.5,3.4*(f+1),z,(f-1)*.05,0,(f%2?1:-1)*.06);for(const[a,b]of[[-3.4,-2.6],[3.2,-2.6],[-3.4,2.6],[3.2,2.6]])if(f<2||a<0)put('wall',boxUV(.55,3.4,.55),x+a*(1-f*.12)+f*.5,3.4*f+1.7,z+b);}put('wall',boxUV(.4,8,6.4),x+(x<0?-4.2:4.2),4,z);for(let i=0;i<6;i++)put('metal',CY(.025,.025,1.4+R(),4),x-3+i*1.1,10.9,z+2.6,R()-.5,0,R()-.5);col(x,z,9,7,4);}
+  {const n=low?220:420,im=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),M.rock,n);im.receiveShadow=true;for(let i=0;i<n;i++){let x,z;do{x=-50+R()*100;z=-64+R()*84;}while(Math.hypot(x,z-4)<5.5);const s=.06+Math.pow(R(),3)*.55;o.position.set(x,s*.2,z);o.rotation.set(R()*6,R()*6,R()*6);o.scale.set(s*(1+R()),s*.6,s);o.updateMatrix();im.setMatrixAt(i,o.matrix);im.setColorAt(i,tc.setScalar(.45+R()*.6));}scene.add(im);}
+
   for(const[X,Z,s]of[[-36,-20,1],[38,-22,1.25]]){for(let i=0;i<7;i++)for(const d of[-1,1]){const g=new THREE.TorusGeometry(4.2*s*(1-i*.05),.24*s,6,14,2.2);put('bone',g,X+d*.4,.2,Z-i*2.1*s,0,0,d>0?-.35:1.3);}put('bone',CY(.4*s,.5*s,15*s,7),X,4.3*s,Z-6.5*s,Math.PI/2);put('bone',skull(2.5*s,0,0,0,0,0,0,false,0xffffff),X,1.9*s,Z+4.4*s,.12,0,.1);cols.push({minX:X-2*s,maxX:X+2*s,minZ:Z+2*s,maxZ:Z+6.8*s,minY:0,maxY:4.6*s,active:true});}
   for(const[x,z]of[[-9,-34],[14,-48],[-31,-52]]){put('wood',boxUV(.3,7,.3),x,3.5,z);put('wood',boxUV(2.6,.25,.25),x+1.1,6.8,z);col(x,z,.4,.4,7);put('metal',CY(.02,.02,1.2,4),x+2.1,6.1,z);for(let k=0;k<6;k++){const a=k*1.047;put('metal',CY(.025,.025,1.7,4),x+2.1+Math.cos(a)*.42,4.6,z+Math.sin(a)*.42);}for(const y of[3.75,4.6,5.45])put('metal',new THREE.TorusGeometry(.42,.03,4,14),x+2.1,y,z,Math.PI/2);put('bone',skull(.27,0,0,0,0,0,0,false,0xffffff),x+2.1,4.9,z,.3,.4);put('bone',CY(.1,.16,.8,6),x+2.1,4.25,z);}
   for(const x of[-17,-12.6,12.6,17]){const g=new THREE.PlaneGeometry(2,6.4,6,10),p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i),q=p.getX(i);p.setZ(i,Math.sin(q*2+y)*.12);if(y<-3.1)p.setY(i,y+fbm(q*.3+.5+x*.01,.3,9,2,3)*2.2);}g.computeVertexNormals();put('cloth',g,x,6.2,FZ+2.05);}
-  M.wood=new THREE.MeshLambertMaterial({color:0x2a1a14});M.bone=new THREE.MeshLambertMaterial({vertexColors:true,color:0x9c8b72});M.cloth=new THREE.MeshLambertMaterial({color:0x5c0d0a,side:THREE.DoubleSide});
-  M.peak=new THREE.MeshLambertMaterial({color:0x3a2422,fog:false,flatShading:true,side:THREE.DoubleSide});
+  M.wood=new THREE.MeshLambertMaterial({color:0x3a322b});M.bone=new THREE.MeshStandardMaterial({vertexColors:true,color:0x8d7f68,roughness:.75,map:M.wall.map});M.cloth=new THREE.MeshLambertMaterial({color:0x4a1410,map:M.wall.map,side:THREE.DoubleSide});
+  M.peak=new THREE.MeshLambertMaterial({color:0x2f363b,fog:false,flatShading:true,side:THREE.DoubleSide});
   W.statics=[];for(const k in batch){const m=new THREE.Mesh(merge(batch[k]),M[k]);m.castShadow=m.receiveShadow=k!=='peak'&&k!=='teal';m.matrixAutoUpdate=false;scene.add(m);W.statics.push(m);if(k==='peak')W.peaks=m;}
   /* tower searchlights */
   W.lights=[];for(const s of[-1,1]){const g=new THREE.ConeGeometry(4.5,60,20,1,true);g.translate(0,-30,0);g.rotateX(-Math.PI/2+.0);const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({...M.add,color:0x9fe8a8,opacity:.04,side:THREE.DoubleSide}));m.position.set(s*FX,20,FZ+3);scene.add(m);W.lights.push(m);}
