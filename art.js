@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 import SK from './skull.js';
+import SD from './soldier.js';
 export const C={iron:0x6b6f73,ironD:0x35383b,leather:0x31251c,steelD:0x969b9f,bone:0xd8ccb4,boneD:0x8f8878,steel:0x9aa3ad,ember:0xff6a1e,emberHot:0xffc07a,teal:0x9fe8a8,tealHot:0xe6ffd8,blood:0x5a5552,bloodD:0x2b2625,shell:0x6f7376,shellD:0x3d4043,joint:0x141214,fog:0x23282c};
 
 /* ---------- tileable noise + texture baking ---------- */
@@ -37,8 +38,8 @@ export function grit(m,o){m.userData.g=o;m.onBeforeCompile=s=>{s.uniforms.gN={va
     float cv=length(fwidth(normalize(vNormal)))/max(length(fwidth(vViewPosition)),1e-5);gE=smoothstep(gP.y*.55,gP.y*1.5,cv)*smoothstep(.3,.55,gA.r*.7+gB.g*.4)*mt;
     gR=smoothstep(.5,.68,gA.r*.72+gB.g*.34)*gP.w*(1.-oB)*(1.-gE);gK=smoothstep(.4,.75,gA.b*.85+gB.b*.28)*gP.z*mix(1.,.5,oB);
     float sc=smoothstep(.72,.95,gB.a)*mt*.55;vec3 c=diffuseColor.rgb*mix(.5+gA.r*.95,1.,oB)*(.82+gB.g*.36);
-    c=mix(c,vec3(.17,.075,.03)*(.5+gB.g),gR*.75);c=mix(c,vec3(.6,.6,.58),max(gE*.9,sc*.6));c=mix(c,vec3(.105,.004,.003),clamp(gK*1.7,0.,1.));diffuseColor.rgb=c;}`)
-   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor*(.7+gB.g*.6),.62,oB);roughnessFactor=mix(roughnessFactor,.92,gR);roughnessFactor=mix(roughnessFactor,.3,gE*.8);roughnessFactor=mix(roughnessFactor,.13,clamp(gK*1.6,0.,1.));')
+    float cz=(1.-gM)*(1.-oB)*step(diffuseColor.r,diffuseColor.g*1.04);c=mix(c,c*mix(vec3(.55,.6,.5),vec3(1.45,1.3,1.15),smoothstep(.42,.6,gA.r)),cz*.55);c=mix(c,vec3(.17,.075,.03)*(.5+gB.g),gR*mix(.38,.75,gM));c=mix(c,vec3(.6,.6,.58),max(gE*.9,sc*.6));c=mix(c,vec3(.105,.004,.003),clamp(gK*1.7,0.,1.));diffuseColor.rgb=c;}`)
+   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor*(.7+gB.g*.6),.62,oB);roughnessFactor=mix(max(roughnessFactor,.84),roughnessFactor,max(gM,oB));roughnessFactor=mix(roughnessFactor,.92,gR);roughnessFactor=mix(roughnessFactor,.3,gE*.8);roughnessFactor=mix(roughnessFactor,.13,clamp(gK*1.6,0.,1.));')
    .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor*=1.-oB;metalnessFactor*=gM;metalnessFactor=mix(metalnessFactor,.1,max(gR*.9,clamp(gK*1.6,0.,1.)));')
    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{float hh=(gA.r*.9+gB.g*.35+gK*.5)*(1.-oB)*.0022/gP.x;vec3 X=dFdx(-vViewPosition),Y=dFdy(-vViewPosition);vec3 r1=cross(Y,normal),r2=cross(normal,X);float dt=dot(X,r1);vec3 gr=sign(dt)*(dFdx(hh)*r1+dFdy(hh)*r2);normal=normalize(abs(dt)*normal-gr);}');
 };m.customProgramCacheKey=()=>'grit';return m;}
@@ -61,7 +62,7 @@ export function makeMaterials(low){LITE=low;
     pale:S({map:plate.map,normalMap:plate.normalMap,color:0x86847e,roughness:.6,metalness:.2}),
     metal:grit(S({color:0x4b4f52,roughness:.5,metalness:.8}),{sc:.55,edge:1e5,blood:.1,rust:1}),
     gear:grit(S({vertexColors:true,roughness:.46,metalness:.9}),{sc:2.1,edge:30,blood:.5,rust:.4}),
-    foe:grit(S({vertexColors:true,roughness:.5,metalness:.8}),{sc:1.5,edge:11,blood:.55,rust:.8}),
+    foe:grit(S({vertexColors:true,roughness:.5,metalness:.8}),{sc:1.9,edge:26,blood:.3,rust:.7}),
     teal:B(C.teal,1.8), ember:B(C.ember,1.9), hot:B(C.emberHot,2),
     beamT:B(C.teal,.5,{...add,side:THREE.DoubleSide}), beamE:B(C.ember,.6,{...add,side:THREE.DoubleSide}), add,
   };
@@ -118,7 +119,7 @@ export function buildSaw(M){
   const bz=(p,t)=>{const m=1-t;return[0,1].map(k=>m*m*m*p[0][k]+3*m*m*t*p[1][k]+3*m*t*t*p[2][k]+t*t*t*p[3][k]);};
   // (u,v): u runs up the haft, v is off it. The edge faces -v, toe swept forward, long beard hooked back to the hand.
   const E=[[1.1,-.2],[1.05,-.4],[.78,-.5],[.47,-.43]],NS=44,bite=s=>{let n=0;for(const[c,w,d]of[[.17,.012,.011],[.39,.008,.006],[.52,.018,.014],[.71,.01,.009],[.86,.014,.008]])n=Math.max(n,d*Math.max(0,1-Math.abs(s-c)/w));return n;};
-  const pt=(s,t)=>{const e=bz(E,s),x=.915-s*.2,k=Math.pow(t,2.1),q=t*(1-(t>.97?bite(s)*3:0));return[x+(e[0]-x)*k,-.035+(e[1]+.035)*q];};const SL=.74;
+  const pt=(s,t)=>{const e=bz(E,s),x=.915-s*.2,k=Math.pow(t,2.1),q=t*(1-(t>.97?bite(s)*3:0));return[x+(e[0]-x)*k,-.035+(e[1]+.035)*q];};const SL=.64;
   const TH=t=>t<.1?.034:t<.16?.034-(t-.1)*.2:t<.66?.022-(t-.16)*.008:.018-(t-.66)*.05;
   const grid=(t0,t1,nt,col)=>{const p=[],ix=[],c=[],uv=[],cc=new THREE.Color(col);for(const sd of[1,-1]){const b=p.length/3;for(let i=0;i<=NS;i++)for(let j=0;j<=nt;j++){const s=i/NS,t=t0+(t1-t0)*j/nt,[u,v]=pt(s,t),rim=Math.min(1,Math.min(s,1-s)*22+.35);p.push(sd*TH(t)*rim,v,-u);c.push(cc.r,cc.g,cc.b);uv.push(0,0);}for(let i=0;i<NS;i++)for(let j=0;j<nt;j++){const o=b+i*(nt+1)+j,q=[o,o+1,o+nt+1,o+1,o+nt+2,o+nt+1];ix.push(...(sd<0?q:[q[0],q[2],q[1],q[3],q[5],q[4]]));}}
     for(const i of[0,NS])for(let j=0;j<nt;j++){const b=p.length/3;for(const t of[j,j+1])for(const sd of[1,-1]){const T=t0+(t1-t0)*t/nt,[u,v]=pt(i/NS,T);p.push(sd*TH(T)*.35,v,-u);c.push(cc.r,cc.g,cc.b);uv.push(0,0);}ix.push(...(i?[b,b+1,b+2,b+1,b+3,b+2]:[b,b+2,b+1,b+1,b+2,b+3]));}
@@ -141,17 +142,17 @@ export function buildSaw(M){
   const h=merge(fist(-1));h.translate(0,0,.02);g.push(h,skull(.058,0,.082,-.5,-.3,0,0,'hi'));for(const s of[-1,1])g.push(P(new THREE.TorusGeometry(.055,.0035,5,16),C.steelD,0,.04,-.5+s*.012));
   model.add(new THREE.Mesh(merge(g),M.gear));
   // the cutting edge: two serrated blades, side by side, sliding in opposite directions along the arc like an electric knife
-  const dm=grit(new THREE.MeshStandardMaterial({vertexColors:true,metalness:.95,roughness:.24,emissive:C.ember,emissiveIntensity:0,side:THREE.DoubleSide}),{sc:2.4,edge:1e5,blood:.7,rust:.03}),halo=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({...M.add,vertexColors:true,opacity:0,side:THREE.DoubleSide}));
+  const dm=grit(new THREE.MeshStandardMaterial({vertexColors:true,metalness:.7,roughness:.3,envMapIntensity:2.2,emissive:C.ember,emissiveIntensity:0,side:THREE.DoubleSide}),{sc:2.4,edge:1e5,blood:.7,rust:.03}),halo=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({...M.add,vertexColors:true,opacity:0,side:THREE.DoubleSide}));
   const A=pt(.1,1),B=pt(.5,1),D=pt(.9,1),dd=2*(A[0]*(B[1]-D[1])+B[0]*(D[1]-A[1])+D[0]*(A[1]-B[1])),sq=p=>p[0]*p[0]+p[1]*p[1],cu=(sq(A)*(B[1]-D[1])+sq(B)*(D[1]-A[1])+sq(D)*(A[1]-B[1]))/dd,cv=(sq(A)*(D[0]-B[0])+sq(B)*(A[0]-D[0])+sq(D)*(B[0]-A[0]))/dd,Rr=Math.hypot(A[0]-cu,A[1]-cv);
-  const TN=13,PT=LITE?8:14,NR=[0,.45,.72,.88,1],blade=(side,glow)=>{const n=TN*PT,p=[],c=[],uv=[],ix=[],W=NR.length;for(const f of[1,-1]){const b=p.length/3;for(let i=0;i<=n;i++){const s=.025+.95*i/n,k=Math.abs(Math.sin(Math.PI*(i/PT+(side>0?.5:0)))),deep=.062*Math.pow(k,.9);for(let r=0;r<W;r++){const e=1.035-deep,t=.68+(e-.68)*NR[r],[u,v]=pt(s,Math.min(t,.9699)),[u2,v2]=pt(s,.96),x=t>.9699?(t-.9699)/.01:0,[u1,v1]=pt(s,.95),th=.0036*(NR[r]<.5?1:1-(NR[r]-.45)/.55)+.0003;
-      p.push(side*.0042+f*th*(glow?1.25:1),v+(v2-v1)*x-cv,-(u+(u2-u1)*x)+cu);const h=glow?Math.pow(NR[r],5):1;glow?c.push(1.7*h,(.3+.5*NR[r]**6)*h,(.03+.25*NR[r]**9)*h):c.push(.86,.88,.9);uv.push(0,0);}}
+  const TN=8,PT=LITE?10:18,NR=[0,.45,.72,.88,1],blade=(side,glow)=>{const n=TN*PT,p=[],c=[],uv=[],ix=[],W=NR.length;for(const f of[1,-1]){const b=p.length/3;for(let i=0;i<=n;i++){const s=.025+.95*i/n,k=Math.abs(Math.sin(Math.PI*(i/PT+(side>0?.5:0)))),deep=.15*Math.pow(k,.85);for(let r=0;r<W;r++){const e=1.1-deep,t=.56+(e-.56)*NR[r],[u,v]=pt(s,Math.min(t,.9699)),[u2,v2]=pt(s,.96),x=t>.9699?(t-.9699)/.01:0,[u1,v1]=pt(s,.95),th=.0036*(NR[r]<.5?1:1-(NR[r]-.45)/.55)+.0003;
+      p.push(side*.005+f*th*(glow?1.25:1),v+(v2-v1)*x-cv,-(u+(u2-u1)*x)+cu);const h=glow?Math.pow(NR[r],5):1;glow?c.push(1.7*h,(.3+.5*NR[r]**6)*h,(.03+.25*NR[r]**9)*h):c.push(.86,.88,.9);uv.push(0,0);}}
       for(let i=0;i<n;i++)for(let r=0;r<W-1;r++){const o=b+i*W+r;ix.push(...(f<0?[o,o+1,o+W,o+1,o+W+1,o+W]:[o,o+W,o+1,o+1,o+W,o+W+1]));}}
     const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(p,3));q.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));q.setAttribute('color',new THREE.Float32BufferAttribute(c,3));q.setIndex(ix);q.computeVertexNormals();return q;};
   const knives=[1,-1].map(sd=>{const m=new THREE.Mesh(blade(sd,false),dm),h=new THREE.Mesh(blade(sd,true),halo.material);m.position.set(0,cv,-cu);m.add(h);model.add(m);return m;});
   // fuel channels cut from the socket toward the edge
   const vg=[];for(const s0 of[.2,.5,.8]){const c=[];for(let i=0;i<=8;i++){const t=.34+.34*i/8,[u,v]=pt(s0+(s0-.5)*.1*i/8,t);c.push([TH(t),v,-u]);}for(const sd of[-1,1])vg.push(P(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(c.map(([x,y,z])=>new THREE.Vector3(sd*(x+.0003),y,z))),10,.0032,5),0xffffff));}
   const vm=new THREE.MeshBasicMaterial({color:0x200804});model.add(new THREE.Mesh(merge(vg),vm));
-  let ph=0;const cold=new THREE.Color(0x3a0e04),hot=new THREE.Color(C.ember).multiplyScalar(2.2),run=(d,k=0)=>{ph+=d;const sl=Math.sin(ph*30)*.017/Rr*Math.min(1,k);knives[0].rotation.x=sl;knives[1].rotation.x=-sl;vm.color.copy(cold).lerp(hot,Math.min(1,k*(.85+.15*Math.sin(ph*9))+.12));};run(0);
+  let ph=0;const cold=new THREE.Color(0x3a0e04),hot=new THREE.Color(C.ember).multiplyScalar(2.2),run=(d,k=0)=>{ph+=d;const sl=Math.sin(ph*(k>.3?24:7))*.036/Rr*Math.min(1,.42+k);knives[0].rotation.x=sl;knives[1].rotation.x=-sl;vm.color.copy(cold).lerp(hot,Math.min(1,k*(.85+.15*Math.sin(ph*9))+.12));};run(0);
   const tro=new THREE.InstancedMesh(skull(.034),M.gear,9),d3=new THREE.Object3D();for(let i=0;i<9;i++){d3.position.set((i%3-1)*.036,-.066-(i%2)*.022,-.32-i*.034);d3.rotation.set(-.3+(i%2)*.3,(i%3-1)*.7,(i%3-1)*.4);d3.updateMatrix();tro.setMatrixAt(i,d3.matrix);}tro.count=0;tro.frustumCulled=false;model.add(tro);
   const o=(y,z)=>{const e=new THREE.Object3D();e.position.set(0,y,z);model.add(e);return e;};
   root.userData={model,tro,run,dm,halo,tip:o(-.3,-.86),outer:o(-.3,-1.07),inner:o(-.42,-.6),spin:0,heat:0};return root;
@@ -159,29 +160,26 @@ export function buildSaw(M){
 
 /* ---------- enemies (face +Z) ---------- */
 const W=0xffffff;
+function part(n){const d=SD[n][LITE?'lo':'hi'],g=new THREE.BufferGeometry(),c8=new Uint8Array(u8(d.c)),c=Float32Array.from(c8,v=>Math.pow(v/255,2.1));g.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(new Int16Array(u8(d.p)),v=>v/16000),3));g.setAttribute('normal',new THREE.BufferAttribute(Float32Array.from(new Int8Array(u8(d.q)),v=>v/127),3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(d.n*2),2));g.setAttribute('color',new THREE.BufferAttribute(c,3));g.setIndex(new THREE.BufferAttribute(new Uint16Array(u8(d.i)),1));return g;}
+// Soldiers in olive drab. Invented kit, no real unit markings.
 export function buildFoes(){
-  const F={};
-  const leg=(s=1)=>merge([P(CY(.075*s,.06*s,.42,8),C.joint,0,-.2,0),P(SP(.075*s,8,6),C.shellD,0,-.42,.01),P(RB(.13*s,.4,.15*s,.04),C.shell,0,-.62,.0),P(RB(.14*s,.08,.27*s,.03),C.joint,0,-.86,.05)]);
-  const head=(y)=>[P(CY(.05,.07,.12,8),C.joint,0,y-.17,0),skull(.135,0,y,.03),P(RB(.05,.3,.24,.02),C.shellD,.135,y-.02,-.05,0,.2),P(RB(.05,.3,.24,.02),C.shellD,-.135,y-.02,-.05,0,-.2),P(RB(.28,.06,.26,.02),C.shellD,0,y+.14,-.05,-.15),P(RB(.26,.3,.06,.02),C.shellD,0,y-.02,-.16)],eyes=y=>[P(SP(.021,6,5),W,.042,y-.01,.145),P(SP(.021,6,5),W,-.042,y-.01,.145)];
-  F.rifle={torso:merge([P(CY(.24,.16,.44,8),C.joint,0,1.38,0),P(RB(.17,.25,.12,.03),C.shell,.1,1.46,.18,0,.3),P(RB(.17,.25,.12,.03),C.shell,-.1,1.46,.18,0,-.3),P(RB(.26,.04,.1,.01),C.shellD,0,1.27,.17),P(RB(.22,.04,.1,.01),C.shellD,0,1.2,.15),P(TO(.15,.025,5,14),C.shellD,0,1.61,0,Math.PI/2),P(CY(.13,.15,.2,8),C.joint,0,1.09,0),P(RB(.32,.15,.24,.05),C.shellD,0,.96,0),P(RB(.3,.36,.14,.04),C.joint,0,1.4,-.22),P(SP(.13,8,6),C.shell,-.33,1.54,0),P(SP(.13,8,6),C.shell,.33,1.54,0),...head(1.8)]),
-    glow:merge([...eyes(1.8),P(CY(.05,.05,.03,10),W,0,1.42,.235,Math.PI/2),P(RB(.04,.22,.02),W,.09,1.42,-.295),P(RB(.04,.22,.02),W,-.09,1.42,-.295)]),
-    armR:merge([P(CY(.05,.05,.3,7),C.joint,0,-.14,0),P(RB(.1,.1,.32,.03),C.shell,0,-.26,.16),P(RB(.08,.13,.5,.02),C.joint,0,-.22,.45),P(CY(.028,.028,.42,8),C.steel,0,-.2,.86,Math.PI/2),P(CY(.05,.05,.06,8),C.shellD,0,-.2,1.05,Math.PI/2)]),
-    armL:merge([P(CY(.05,.05,.3,7),C.joint,0,-.14,0),P(RB(.1,.1,.4,.03),C.shell,-.08,-.26,.2,0,-.5)]),leg:leg(),pv:{arm:[.34,1.52],leg:[.13,.92]},muz:[-.34,1.32,1.1]};
-  F.sentry=F.rifle;
-  F.bulwark={torso:merge([P(CY(.36,.24,.5,8),C.shell,0,1.42,0),P(RB(.52,.3,.18,.06),C.shell,0,1.52,.2),P(CY(.18,.2,.2,8),C.joint,0,1.08,0),P(RB(.44,.18,.32,.05),C.shellD,0,.95,0),P(RB(.44,.44,.22,.05),C.joint,0,1.45,-.28),P(RB(.34,.24,.38,.07),C.shell,-.47,1.64,0,0,0,.25),P(RB(.34,.24,.38,.07),C.shell,.47,1.64,0,0,0,-.25),...head(1.86)]),
-    glow:merge([...eyes(1.86),P(CY(.07,.07,.03,10),W,0,1.46,.3,Math.PI/2),P(RB(.3,.04,.02),W,0,1.5,-.4)]),
-    armR:merge([P(CY(.08,.07,.32,7),C.joint,0,-.16,0),P(RB(.18,.18,.6,.04),C.shellD,0,-.3,.3),P(CY(.07,.07,.4,8),C.joint,0,-.28,.75,Math.PI/2),P(CY(.09,.09,.08,8),C.steel,0,-.28,.95,Math.PI/2)]),
-    armL:merge([P(CY(.08,.07,.32,7),C.joint,0,-.16,0),P(RB(.14,.14,.45,.04),C.shell,.05,-.28,.22)]),
-    shield:merge([P(RB(1.0,1.5,.07,.03),C.shell,.12,-.45,.52),P(RB(.8,.12,.1,.03),C.shellD,.12,.1,.54),P(RB(.8,.12,.1,.03),C.shellD,.12,-1.0,.54),skull(.2,.12,-.4,.6),skull(.09,-.2,-.42,.6),skull(.09,.44,-.42,.6)]),leg:leg(1.35),pv:{arm:[.48,1.6],leg:[.18,.92]},muz:[-.48,1.3,1]};
-  const pl=merge([P(CY(.06,.045,.36,7),C.joint,0,-.14,.05,-.5),P(RB(.09,.4,.1,.03),C.shell,0,-.42,.06,.3),P(new THREE.ConeGeometry(.05,.18,6),C.steel,0,-.66,.05,Math.PI-.4)]);
-  F.stalker={torso:merge([P(RB(.4,.32,.62,.1),C.shell,0,.82,.16),P(RB(.28,.26,.5,.08),C.joint,0,.78,-.35),skull(.17,0,.94,.66,.2),P(new THREE.ConeGeometry(.05,.4,5),C.shellD,0,1.08,.1,-.9),P(new THREE.ConeGeometry(.05,.34,5),C.shellD,0,1.04,-.15,-.9),P(CY(.03,.01,.6,6),C.joint,0,.86,-.85,-1.2)]),
-    glow:merge([P(SP(.028,6,5),W,.053,.91,.81),P(SP(.028,6,5),W,-.053,.91,.81),P(RB(.03,.03,.5),W,.21,.86,.14),P(RB(.03,.03,.5),W,-.21,.86,.14)]),armR:pl,armL:pl,leg:pl,pv:{arm:[.2,.8,.35],leg:[.18,.8,-.45]},muz:[0,.9,.9]};
-  // The Castellan (authored at ~2 m, scaled up in game)
-  F.boss={torso:merge([P(CY(.38,.19,.6,10),C.joint,0,1.45,0),P(RB(.3,.34,.2,.05),C.shell,.18,1.6,.2,0,.35),P(RB(.3,.34,.2,.05),C.shell,-.18,1.6,.2,0,-.35),P(RB(.42,.05,.16,.02),C.shellD,0,1.36,.2),P(RB(.36,.05,.16,.02),C.shellD,0,1.27,.17),P(TO(.24,.04,6,16),C.shellD,0,1.79,0,Math.PI/2),P(CY(.14,.24,.22,8),C.joint,0,1.08,0),P(CY(.22,.46,.5,10),C.shellD,0,.82,0),P(RB(.4,.5,.24,.05),C.joint,0,1.5,-.3),
-      P(RB(.42,.3,.46,.09),C.shell,-.58,1.74,0,0,0,.3),P(RB(.42,.3,.46,.09),C.shell,.58,1.74,0,0,0,-.3),P(RB(.46,.07,.5,.02),C.shellD,-.63,1.6,0,0,0,.3),P(RB(.46,.07,.5,.02),C.shellD,.63,1.6,0,0,0,-.3),P(new THREE.ConeGeometry(.08,.5,6),C.steel,-.6,2.05,0,0,0,.35),P(new THREE.ConeGeometry(.08,.5,6),C.steel,.6,2.05,0,0,0,-.35),...head(2.0),P(TO(.42,.025,6,28),C.steel,0,2.05,-.22),...[-2,-1,0,1,2].map(k=>skull(.085,Math.sin(k*.62)*.44,2.05+Math.cos(k*.62)*.44,-.18,0,0,-k*.62)),skull(.1,.2,1.02,.27),skull(.1,-.2,1.02,.27),skull(.12,0,.96,.33)]),
-    glow:merge([...eyes(2),P(TO(.37,.014,5,28),W,0,2.05,-.22),P(SP(.11,12,8),W,0,1.52,.26),P(RB(.03,.3,.02),W,.2,.8,.38),P(RB(.03,.3,.02),W,-.2,.8,.38)]),
-    armR:merge([P(CY(.09,.08,.45,8),C.joint,0,-.2,0),P(RB(.2,.42,.22,.05),C.shell,0,-.55,.05),P(CY(.035,.035,1.7,8),C.steel,0,-.75,.35,Math.PI/2),P(RB(.4,.44,.5,.06),C.shellD,0,-.75,1.1),P(RB(.46,.1,.56,.03),C.steel,0,-.75,1.1)]),
-    armL:merge([P(CY(.09,.08,.45,8),C.joint,0,-.2,0),P(RB(.24,.26,.7,.05),C.shell,0,-.5,.25),P(CY(.05,.05,.3,7),C.joint,.07,-.5,.7,Math.PI/2),P(CY(.05,.05,.3,7),C.joint,-.07,-.5,.7,Math.PI/2)]),leg:leg(1.5),pv:{arm:[.58,1.68],leg:[.2,.92]},muz:[.58,1.2,1]};
+  const F={},T=part('torso'),aR=part('armR'),aL=part('armL'),aK=part('armK'),L=part('leg'),G1=0x6b774a,G2=0x4e5838,GK=0x34373b,ni=g=>g.index?g.toNonIndexed():g,at=(g,k,x=0,y=0,z=0)=>{const q=ni(g).clone();q.scale(k,k,k);q.translate(x,y,z);return q;};
+  const lens=(k=1,y=0)=>[P(SP(.014*k,10,8),W,.032*k,1.812*k+y,.109*k),P(SP(.014*k,10,8),W,-.032*k,1.812*k+y,.109*k)];
+  const pv={arm:[.262,1.5],leg:[.098,.92]};
+  F.rifle={torso:T,glow:merge([...lens(),P(RB(.012,.012,.008,.003),W,-.1,1.455,.19)]),armR:aR,armL:aL,leg:L,pv,muz:[-.162,1.376,.92]};F.sentry=F.rifle;
+  F.stalker={torso:T,glow:merge(lens()),armR:aK,armL:aK,leg:L,pv,muz:[0,1.4,.5]};
+  // shield bearer: blast collar, shoulder plates, launcher, ballistic shield
+  F.bulwark={torso:merge([ni(T),P(TO(.17,.045,8,22),G2,0,1.63,-.01,Math.PI/2),P(RB(.34,.3,.05,.03),G1,0,1.38,.2),P(RB(.3,.13,.05,.025),G1,0,1.1,.19),...[-1,1].flatMap(s=>[P(RB(.19,.07,.24,.035),G1,s*.28,1.6,0,0,0,-s*.35),P(RB(.17,.06,.22,.03),G2,s*.33,1.52,0,0,0,-s*.6),P(RB(.15,.2,.05,.025),G1,s*.11,.86,.14,-.12)])]),glow:merge(lens()),
+    armR:merge([ni(aR),P(CY(.05,.05,.34,14),G2,.1,-.19,.62,Math.PI/2),P(CY(.058,.058,.04,14),GK,.1,-.19,.79,Math.PI/2),P(CY(.04,.04,.01,14),0x060606,.1,-.19,.812,Math.PI/2)]),armL:aL,
+    shield:merge([P(RB(.74,1.32,.035,.016),G1,-.06,-.5,.6),P(RB(.78,.05,.06,.02),G2,-.06,.14,.6),P(RB(.78,.05,.06,.02),G2,-.06,-1.14,.6),P(RB(.05,1.3,.06,.02),G2,.31,-.5,.6),P(RB(.05,1.3,.06,.02),G2,-.43,-.5,.6),P(RB(.42,.17,.05,.015),GK,-.06,-.02,.605),P(RB(.37,.12,.056,.01),0x0c1410,-.06,-.02,.606),P(RB(.66,.035,.05,.01),G2,-.06,-.45,.605),...[-.38,.26].flatMap(x=>[.06,-.25,-.56,-.87,-1.07].map(y=>P(CY(.012,.012,.012,6),0x8b9094,x,y,.632,Math.PI/2)))]),leg:merge([ni(L),P(RB(.15,.3,.05,.025),G1,0,-.2,.09),P(RB(.12,.26,.045,.02),G1,0,-.62,.075)]),pv,muz:[-.162,1.3,.85]};
+  // the Castellan: their commander, strapped into a riveted green assault rig
+  const riv=(l)=>l.map(([x,y,z])=>P(CY(.012,.012,.012,6),0x8b9094,x,y,z,Math.PI/2)),pst=(x,y,z,l,rx=0,rz=0)=>[P(CY(.034,.034,l*.55,10),G2,x,y,z,rx,0,rz),P(CY(.019,.019,l,8),0xb2b7ba,x,y,z,rx,0,rz)];
+  F.boss={torso:merge([at(T,1,0,.14,-.02),P(RB(.5,.3,.14,.04),G1,0,1.7,.17),P(RB(.42,.2,.12,.035),G1,0,1.3,.17),P(CY(.14,.15,.07,16),GK,0,1.52,.235,Math.PI/2),P(TO(.125,.022,8,22),0x8b9094,0,1.52,.27),P(RB(.62,.62,.26,.05),G2,0,1.5,-.34),P(RB(.5,.16,.34,.04),G1,0,1.02,0),
+      ...[-1,1].flatMap(s=>[P(RB(.36,.17,.44,.05),G1,s*.54,1.84,-.02,0,0,-s*.22),P(RB(.33,.12,.4,.04),G2,s*.6,1.7,-.02,0,0,-s*.35),P(CY(.12,.12,.2,14),GK,s*.5,1.66,-.02,0,0,Math.PI/2),P(CY(.06,.075,.5,10),GK,s*.2,2.02,-.4),P(CY(.075,.075,.06,10),0x6a6e72,s*.2,2.27,-.4),...pst(s*.3,1.28,.16,.42,0,s*.22),P(RB(.05,.5,.05,.015),G2,s*.25,2.0,-.18,.25),...riv([[s*.2,1.8,.245],[s*.2,1.6,.245],[s*.17,1.36,.235],[s*.17,1.24,.235]])]),P(RB(.56,.05,.06,.015),G2,0,2.2,-.12)]),
+    glow:merge([...lens(1,.14),P(SP(.1,16,12),W,0,1.52,.235),P(RB(.09,.03,.02),W,.44,1.86,.2),P(RB(.09,.03,.02),W,-.44,1.86,.2)]),
+    armR:merge([P(CY(.085,.08,.42,12),GK,0,-.2,0),P(RB(.2,.36,.24,.05),G1,0,-.28,.02),P(CY(.1,.1,.24,14),GK,0,-.52,.02,0,0,Math.PI/2),P(RB(.22,.24,.66,.05),G1,0,-.62,.4),...pst(.12,-.5,.36,.6,Math.PI/2),...pst(-.12,-.5,.36,.6,Math.PI/2),P(CY(.12,.12,.2,12),GK,0,-.64,.8,Math.PI/2),P(RB(.44,.46,.36,.05),G2,0,-.64,1.04),P(RB(.48,.5,.1,.03),0x7c8285,0,-.64,1.22),...[-.16,0,.16].flatMap(x=>[-.16,0,.16].map(y=>P(new THREE.ConeGeometry(.05,.1,4),0xa4a9ac,x,y-.64,1.3,Math.PI/2)))]),
+    armL:merge([P(CY(.085,.08,.42,12),GK,0,-.2,0),P(RB(.2,.36,.24,.05),G1,0,-.28,.02),P(CY(.1,.1,.24,14),GK,0,-.5,.02,0,0,Math.PI/2),P(RB(.26,.28,.5,.05),G1,0,-.56,.28),P(CY(.1,.1,.1,14),GK,0,-.56,.56,Math.PI/2),...[0,1,2,3,4,5].map(i=>P(CY(.022,.022,.5,8),0x54585c,Math.cos(i*1.047)*.062,-.56+Math.sin(i*1.047)*.062,.78,Math.PI/2)),P(TO(.062,.018,6,16),GK,0,-.56,.96),P(CY(.16,.16,.16,14),G2,.2,-.56,.26,0,0,Math.PI/2)]),
+    leg:merge([at(L,1),P(RB(.19,.36,.16,.045),G1,.0,-.2,.07),P(CY(.095,.095,.24,14),GK,0,-.44,.02,0,0,Math.PI/2),P(RB(.18,.34,.18,.045),G1,0,-.66,.04),P(RB(.24,.12,.4,.04),G2,0,-.88,.07),...pst(0,-.56,-.13,.4)]),pv:{arm:[.58,1.68],leg:[.2,.94]},muz:[.58,1.12,1.05]};
   return F;
 }
 

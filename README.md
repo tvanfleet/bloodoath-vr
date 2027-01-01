@@ -6,4 +6,4 @@ An original WebXR berserker shooter. A furnace burns where your heart was, and i
 - **XREAL AURA:** https://tvanfleet.github.io/bloodoath-vr/aura.html (Chrome on the glasses, Enter XR)
 - Both also play on a computer (keyboard and mouse, or gamepad) and on a phone (touch).
 
-Files: `game.js` (rules, input, HUD), `skull.js` (sculpted skull, three detail levels), `art.js` (textures, weapons, enemies, sky), `world.js` (level), `audio.js` (sound and music). All art and audio is generated in code. Uses three.js 0.160.
+Files: `game.js` (rules, input, HUD), `skull.js` and `soldier.js` (sculpted models, several detail levels), `art.js` (textures, weapons, enemies, sky), `world.js` (level), `audio.js` (sound and music). All art and audio is generated in code. Uses three.js 0.160.
