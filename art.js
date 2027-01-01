@@ -43,6 +43,10 @@ export function grit(m,o){m.userData.g=o;m.onBeforeCompile=s=>{s.uniforms.gN={va
    .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor*=1.-oB;metalnessFactor*=gM;metalnessFactor=mix(metalnessFactor,.1,max(gR*.9,clamp(gK*1.6,0.,1.)));')
    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{float hh=(gA.r*.9+gB.g*.35+gK*.5)*(1.-oB)*.0022/gP.x;vec3 X=dFdx(-vViewPosition),Y=dFdy(-vViewPosition);vec3 r1=cross(Y,normal),r2=cross(normal,X);float dt=dot(X,r1);vec3 gr=sign(dt)*(dFdx(hh)*r1+dFdy(hh)*r2);normal=normalize(abs(dt)*normal-gr);}');
 };m.customProgramCacheKey=()=>'grit';return m;}
+function solMaker(low){const L=new THREE.TextureLoader(),T=(n,srgb)=>{const t=L.load(new URL(`./sol_${n}${low?'_s':''}.jpg`,import.meta.url).href);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;},map=T('a',1),nm=T('n'),orm=T('o');
+  return tint=>{const u={value:0},m=new THREE.MeshStandardMaterial({map,normalMap:nm,normalMapType:THREE.ObjectSpaceNormalMap,roughnessMap:orm,metalnessMap:orm,aoMap:orm,roughness:1,metalness:1,envMapIntensity:1.35});m.color.setRGB(.74*tint,.72*tint,.66*tint);m.userData={};m.hurt=u;
+    m.onBeforeCompile=s=>{s.uniforms.gN={value:gritTex()};s.uniforms.uH=u;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 oP;').replace('#include <begin_vertex>','#include <begin_vertex>\noP=position;');
+      s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 oP;uniform sampler2D gN;uniform float uH;float wB;').replace('#include <map_fragment>','#include <map_fragment>\n{diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11))),diffuseColor.rgb,.74);float q=texture2D(gN,oP.xy*1.7).r*.5+texture2D(gN,oP.zy*1.7+.3).r*.5+(texture2D(gN,oP.xy*6.).g-.5)*.22;wB=smoothstep(.72-uH*.2,.78-uH*.2,q)*step(.01,uH);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.3,.03,.02)+vec3(.035,.001,.0),wB*.92);}').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.22,wB*.8);');};m.customProgramCacheKey=()=>'sol';return m;};}
 let LITE=false;
 export function makeMaterials(low){LITE=low;
   const N=low?256:512;
@@ -62,7 +66,7 @@ export function makeMaterials(low){LITE=low;
     pale:S({map:plate.map,normalMap:plate.normalMap,color:0x86847e,roughness:.6,metalness:.2}),
     metal:grit(S({color:0x4b4f52,roughness:.5,metalness:.8}),{sc:.55,edge:1e5,blood:.1,rust:1}),
     gear:grit(S({vertexColors:true,roughness:.46,metalness:.9}),{sc:2.1,edge:30,blood:.5,rust:.4}),
-    foe:grit(S({vertexColors:true,roughness:.5,metalness:.8}),{sc:1.9,edge:26,blood:.3,rust:.7}),
+    foeMat:()=>grit(S({vertexColors:true,roughness:.5,metalness:.8}),{sc:1.9,edge:26,blood:.25,rust:.6}),solMat:solMaker(low),
     teal:B(C.teal,1.8), ember:B(C.ember,1.9), hot:B(C.emberHot,2),
     beamT:B(C.teal,.5,{...add,side:THREE.DoubleSide}), beamE:B(C.ember,.6,{...add,side:THREE.DoubleSide}), add,
   };
@@ -160,26 +164,25 @@ export function buildSaw(M){
 
 /* ---------- enemies (face +Z) ---------- */
 const W=0xffffff;
-function part(n){const d=SD[n][LITE?'lo':'hi'],g=new THREE.BufferGeometry(),c8=new Uint8Array(u8(d.c)),c=Float32Array.from(c8,v=>Math.pow(v/255,2.1));g.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(new Int16Array(u8(d.p)),v=>v/16000),3));g.setAttribute('normal',new THREE.BufferAttribute(Float32Array.from(new Int8Array(u8(d.q)),v=>v/127),3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(d.n*2),2));g.setAttribute('color',new THREE.BufferAttribute(c,3));g.setIndex(new THREE.BufferAttribute(new Uint16Array(u8(d.i)),1));return g;}
+function part(n,py=0){const d=SD[n],g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(new Int16Array(u8(d.p)),v=>v/16000),3));g.setAttribute('normal',new THREE.BufferAttribute(Float32Array.from(new Int8Array(u8(d.q)),v=>v/127),3));g.setAttribute('uv',new THREE.BufferAttribute(Float32Array.from(new Uint16Array(u8(d.t)),v=>v/65535),2));g.setIndex(new THREE.BufferAttribute(new Uint16Array(u8(d.i)),1));if(py)g.translate(0,-py,0);return g;}
 // Soldiers in olive drab. Invented kit, no real unit markings.
 export function buildFoes(){
-  const F={},T=part('torso'),aR=part('armR'),aL=part('armL'),aK=part('armK'),L=part('leg'),G1=0x6b774a,G2=0x4e5838,GK=0x34373b,ni=g=>g.index?g.toNonIndexed():g,at=(g,k,x=0,y=0,z=0)=>{const q=ni(g).clone();q.scale(k,k,k);q.translate(x,y,z);return q;};
-  const lens=(k=1,y=0)=>[P(SP(.014*k,10,8),W,.032*k,1.812*k+y,.109*k),P(SP(.014*k,10,8),W,-.032*k,1.812*k+y,.109*k)];
-  const pv={arm:[.262,1.5],leg:[.098,.92]};
-  F.rifle={torso:T,glow:merge([...lens(),P(RB(.012,.012,.008,.003),W,-.1,1.455,.19)]),armR:aR,armL:aL,leg:L,pv,muz:[-.162,1.376,.92]};F.sentry=F.rifle;
-  F.stalker={torso:T,glow:merge(lens()),armR:aK,armL:aK,leg:L,pv,muz:[0,1.4,.5]};
+  const F={},base={torso:part('torso'),head:part('head',1.66),armR:part('armR'),armL:part('armL'),leg:part('thigh'),shin:part('shin')},G1=0x6b774a,G2=0x4e5838,GK=0x34373b,chem=P(CY(.0065,.0065,.06,8),W,.128,1.45,.128,.1),lamp=P(CY(.0125,.0125,.006,12),W,.128,-.126,.582,Math.PI/2);
+  const pv={arm:[.235,1.49],leg:[.088,.92]};
+  F.rifle={...base,glow:chem,glowR:lamp,pv,muz:[.1,-.124,.87],muzArm:true};F.sentry=F.rifle;
+  F.stalker={...base,armR:part('armK'),glow:chem,pv,muz:[0,1.4,.5]};F.stalker.armL=F.stalker.armR;
   // shield bearer: blast collar, shoulder plates, launcher, ballistic shield
-  F.bulwark={torso:merge([ni(T),P(TO(.17,.045,8,22),G2,0,1.63,-.01,Math.PI/2),P(RB(.34,.3,.05,.03),G1,0,1.38,.2),P(RB(.3,.13,.05,.025),G1,0,1.1,.19),...[-1,1].flatMap(s=>[P(RB(.19,.07,.24,.035),G1,s*.28,1.6,0,0,0,-s*.35),P(RB(.17,.06,.22,.03),G2,s*.33,1.52,0,0,0,-s*.6),P(RB(.15,.2,.05,.025),G1,s*.11,.86,.14,-.12)])]),glow:merge(lens()),
-    armR:merge([ni(aR),P(CY(.05,.05,.34,14),G2,.1,-.19,.62,Math.PI/2),P(CY(.058,.058,.04,14),GK,.1,-.19,.79,Math.PI/2),P(CY(.04,.04,.01,14),0x060606,.1,-.19,.812,Math.PI/2)]),armL:aL,
-    shield:merge([P(RB(.74,1.32,.035,.016),G1,-.06,-.5,.6),P(RB(.78,.05,.06,.02),G2,-.06,.14,.6),P(RB(.78,.05,.06,.02),G2,-.06,-1.14,.6),P(RB(.05,1.3,.06,.02),G2,.31,-.5,.6),P(RB(.05,1.3,.06,.02),G2,-.43,-.5,.6),P(RB(.42,.17,.05,.015),GK,-.06,-.02,.605),P(RB(.37,.12,.056,.01),0x0c1410,-.06,-.02,.606),P(RB(.66,.035,.05,.01),G2,-.06,-.45,.605),...[-.38,.26].flatMap(x=>[.06,-.25,-.56,-.87,-1.07].map(y=>P(CY(.012,.012,.012,6),0x8b9094,x,y,.632,Math.PI/2)))]),leg:merge([ni(L),P(RB(.15,.3,.05,.025),G1,0,-.2,.09),P(RB(.12,.26,.045,.02),G1,0,-.62,.075)]),pv,muz:[-.162,1.3,.85]};
+  F.bulwark={...base,torsoX:merge([P(TO(.15,.04,8,22),G2,0,1.63,-.01,Math.PI/2),P(RB(.34,.3,.05,.03),G1,0,1.38,.2),P(RB(.3,.13,.05,.025),G1,0,1.1,.19),...[-1,1].flatMap(s=>[P(RB(.19,.07,.24,.035),G1,s*.28,1.6,0,0,0,-s*.35),P(RB(.17,.06,.22,.03),G2,s*.33,1.52,0,0,0,-s*.6),P(RB(.15,.2,.05,.025),G1,s*.11,.86,.14,-.12)])]),glow:chem,
+    armRX:merge([P(CY(.05,.05,.34,14),G2,.1,-.19,.62,Math.PI/2),P(CY(.058,.058,.04,14),GK,.1,-.19,.79,Math.PI/2),P(CY(.04,.04,.01,14),0x060606,.1,-.19,.812,Math.PI/2)]),
+    shield:merge([P(RB(.74,1.32,.035,.016),G1,-.06,-.5,.6),P(RB(.78,.05,.06,.02),G2,-.06,.14,.6),P(RB(.78,.05,.06,.02),G2,-.06,-1.14,.6),P(RB(.05,1.3,.06,.02),G2,.31,-.5,.6),P(RB(.05,1.3,.06,.02),G2,-.43,-.5,.6),P(RB(.42,.17,.05,.015),GK,-.06,-.02,.605),P(RB(.37,.12,.056,.01),0x0c1410,-.06,-.02,.606),P(RB(.66,.035,.05,.01),G2,-.06,-.45,.605),...[-.38,.26].flatMap(x=>[.06,-.25,-.56,-.87,-1.07].map(y=>P(CY(.012,.012,.012,6),0x8b9094,x,y,.632,Math.PI/2)))]),legX:P(RB(.14,.28,.045,.02),G1,0,-.2,.085),shinX:P(RB(.115,.22,.04,.018),G1,0,-.19,.05),pv,muz:[.1,-.19,.84],muzArm:true};
   // the Castellan: their commander, strapped into a riveted green assault rig
   const riv=(l)=>l.map(([x,y,z])=>P(CY(.012,.012,.012,6),0x8b9094,x,y,z,Math.PI/2)),pst=(x,y,z,l,rx=0,rz=0)=>[P(CY(.034,.034,l*.55,10),G2,x,y,z,rx,0,rz),P(CY(.019,.019,l,8),0xb2b7ba,x,y,z,rx,0,rz)];
-  F.boss={torso:merge([at(T,1,0,.14,-.02),P(RB(.5,.3,.14,.04),G1,0,1.7,.17),P(RB(.42,.2,.12,.035),G1,0,1.3,.17),P(CY(.14,.15,.07,16),GK,0,1.52,.235,Math.PI/2),P(TO(.125,.022,8,22),0x8b9094,0,1.52,.27),P(RB(.62,.62,.26,.05),G2,0,1.5,-.34),P(RB(.5,.16,.34,.04),G1,0,1.02,0),
+  F.boss={...base,off:[0,.14,-.02],torsoX:merge([P(RB(.5,.3,.14,.04),G1,0,1.7,.17),P(RB(.42,.2,.12,.035),G1,0,1.3,.17),P(CY(.14,.15,.07,16),GK,0,1.52,.235,Math.PI/2),P(TO(.125,.022,8,22),0x8b9094,0,1.52,.27),P(RB(.62,.62,.26,.05),G2,0,1.5,-.34),P(RB(.5,.16,.34,.04),G1,0,1.02,0),
       ...[-1,1].flatMap(s=>[P(RB(.36,.17,.44,.05),G1,s*.54,1.84,-.02,0,0,-s*.22),P(RB(.33,.12,.4,.04),G2,s*.6,1.7,-.02,0,0,-s*.35),P(CY(.12,.12,.2,14),GK,s*.5,1.66,-.02,0,0,Math.PI/2),P(CY(.06,.075,.5,10),GK,s*.2,2.02,-.4),P(CY(.075,.075,.06,10),0x6a6e72,s*.2,2.27,-.4),...pst(s*.3,1.28,.16,.42,0,s*.22),P(RB(.05,.5,.05,.015),G2,s*.25,2.0,-.18,.25),...riv([[s*.2,1.8,.245],[s*.2,1.6,.245],[s*.17,1.36,.235],[s*.17,1.24,.235]])]),P(RB(.56,.05,.06,.015),G2,0,2.2,-.12)]),
-    glow:merge([...lens(1,.14),P(SP(.1,16,12),W,0,1.52,.235),P(RB(.09,.03,.02),W,.44,1.86,.2),P(RB(.09,.03,.02),W,-.44,1.86,.2)]),
-    armR:merge([P(CY(.085,.08,.42,12),GK,0,-.2,0),P(RB(.2,.36,.24,.05),G1,0,-.28,.02),P(CY(.1,.1,.24,14),GK,0,-.52,.02,0,0,Math.PI/2),P(RB(.22,.24,.66,.05),G1,0,-.62,.4),...pst(.12,-.5,.36,.6,Math.PI/2),...pst(-.12,-.5,.36,.6,Math.PI/2),P(CY(.12,.12,.2,12),GK,0,-.64,.8,Math.PI/2),P(RB(.44,.46,.36,.05),G2,0,-.64,1.04),P(RB(.48,.5,.1,.03),0x7c8285,0,-.64,1.22),...[-.16,0,.16].flatMap(x=>[-.16,0,.16].map(y=>P(new THREE.ConeGeometry(.05,.1,4),0xa4a9ac,x,y-.64,1.3,Math.PI/2)))]),
-    armL:merge([P(CY(.085,.08,.42,12),GK,0,-.2,0),P(RB(.2,.36,.24,.05),G1,0,-.28,.02),P(CY(.1,.1,.24,14),GK,0,-.5,.02,0,0,Math.PI/2),P(RB(.26,.28,.5,.05),G1,0,-.56,.28),P(CY(.1,.1,.1,14),GK,0,-.56,.56,Math.PI/2),...[0,1,2,3,4,5].map(i=>P(CY(.022,.022,.5,8),0x54585c,Math.cos(i*1.047)*.062,-.56+Math.sin(i*1.047)*.062,.78,Math.PI/2)),P(TO(.062,.018,6,16),GK,0,-.56,.96),P(CY(.16,.16,.16,14),G2,.2,-.56,.26,0,0,Math.PI/2)]),
-    leg:merge([at(L,1),P(RB(.19,.36,.16,.045),G1,.0,-.2,.07),P(CY(.095,.095,.24,14),GK,0,-.44,.02,0,0,Math.PI/2),P(RB(.18,.34,.18,.045),G1,0,-.66,.04),P(RB(.24,.12,.4,.04),G2,0,-.88,.07),...pst(0,-.56,-.13,.4)]),pv:{arm:[.58,1.68],leg:[.2,.94]},muz:[.58,1.12,1.05]};
+    glow:merge([P(SP(.1,16,12),W,0,1.52,.235),P(RB(.09,.03,.02),W,.44,1.86,.2),P(RB(.09,.03,.02),W,-.44,1.86,.2)]),
+    armR:null,armL:null,armRX:merge([P(CY(.085,.08,.42,12),GK,0,-.2,0),P(RB(.2,.36,.24,.05),G1,0,-.28,.02),P(CY(.1,.1,.24,14),GK,0,-.52,.02,0,0,Math.PI/2),P(RB(.22,.24,.66,.05),G1,0,-.62,.4),...pst(.12,-.5,.36,.6,Math.PI/2),...pst(-.12,-.5,.36,.6,Math.PI/2),P(CY(.12,.12,.2,12),GK,0,-.64,.8,Math.PI/2),P(RB(.44,.46,.36,.05),G2,0,-.64,1.04),P(RB(.48,.5,.1,.03),0x7c8285,0,-.64,1.22),...[-.16,0,.16].flatMap(x=>[-.16,0,.16].map(y=>P(new THREE.ConeGeometry(.05,.1,4),0xa4a9ac,x,y-.64,1.3,Math.PI/2)))]),
+    armLX:merge([P(CY(.085,.08,.42,12),GK,0,-.2,0),P(RB(.2,.36,.24,.05),G1,0,-.28,.02),P(CY(.1,.1,.24,14),GK,0,-.5,.02,0,0,Math.PI/2),P(RB(.26,.28,.5,.05),G1,0,-.56,.28),P(CY(.1,.1,.1,14),GK,0,-.56,.56,Math.PI/2),...[0,1,2,3,4,5].map(i=>P(CY(.022,.022,.5,8),0x54585c,Math.cos(i*1.047)*.062,-.56+Math.sin(i*1.047)*.062,.78,Math.PI/2)),P(TO(.062,.018,6,16),GK,0,-.56,.96),P(CY(.16,.16,.16,14),G2,.2,-.56,.26,0,0,Math.PI/2)]),
+    legX:merge([P(RB(.19,.34,.17,.045),G1,0,-.19,.05),P(CY(.095,.095,.24,14),GK,0,-.43,.02,0,0,Math.PI/2)]),shinX:merge([P(RB(.18,.32,.18,.045),G1,0,-.21,.015),P(RB(.24,.12,.4,.04),G2,0,-.43,.04),...pst(0,-.13,-.12,.4)]),pv:{arm:[.58,1.68],leg:[.2,.94]},muz:[.58,1.12,1.05]};
   return F;
 }
 
