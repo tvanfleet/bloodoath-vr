@@ -149,16 +149,17 @@ function stepDev(dt,raw){S.hp=100;S.rage=100;S.heart=100;S.spawnT=S.packT=99;S.a
   dv.bT-=raw;if(dv.bT<=0){dv.bT=.25;while(dv.log.length&&dv.log[0][0]<S.t-3)dv.log.shift();const sum=dv.log.reduce((a,q)=>a+q[1],0),st=S.stats;W4.board([['Last hit',String(dv.last)],['Damage per second',String(Math.round(sum/3))],['Shots fired',String(st.shots)],['Shots on target',st.shots?Math.round(st.hits/st.shots*100)+'%':'0%'],['Hits landed',String(dv.hits)],['Ammo',S.ammo+' / '+MAG]]);}}
 function leaveDev(){const s=renderer.xr.isPresenting&&renderer.xr.getSession();if(s)s.end();else toMenu();}
 /* The mirror. Renders the room from each eye's reflection before the real frame. The helmeted head and, on a flat screen, properly jointed arms exist only here. */
-const mq=new THREE.Quaternion(),mp=V(),FLIP=new THREE.Quaternion(0,1,0,0);let mEyes=[];
+const mq=new THREE.Quaternion(),mp=V(),gp0=V(),FLIP=new THREE.Quaternion(0,1,0,0);let mEyes=[];
 function mirrorPass(xr){if(S.lv!==4||S.mode==='menu'||!HB.helm)return;const Q=W4.mirror;mEyes=xr?renderer.xr.getCamera().cameras:[camera];if(!mEyes.length)return;if(!xr)camera.updateWorldMatrix(true,false);Q.eyes(mEyes.length);Q.eyes(xr?2:1);
   camera.getWorldPosition(mp);if(mp.z<Q.z+.05||fwd.z>.75)return;camera.getWorldQuaternion(mq);const hid=[],hide=o=>{if(o.visible){o.visible=false;hid.push(o);}},H=HB.helm,was=HB.g.visible;
   for(const o of camera.children)if(o!==gun&&o!==saw)hide(o);hide(dot);hide(lz);Q.show(false);H.position.copy(mp);H.quaternion.copy(mq).multiply(FLIP);H.scale.setScalar(rig.scale.x*(H.userData.k||1));H.visible=true;HB.g.visible=true;
   // flat screen: borrow the tracked-hand arm solver for this picture, then put everything back
-  const flat=gun.parent===camera,hs=set.hand==='left',ar=[gu.arm,gu.arm2,su.arm].filter(Boolean),sv=ar.map(a=>[a.quaternion.clone(),a.scale.clone()]);if(flat){rig.updateMatrixWorld(true);HB.g.updateMatrixWorld(true);HV&&S.two?HB.arm(hs?0:1,gu.hin,gu.arm2):HB.arm(hs?0:1,su.hand,su.arm);HB.arm(hs?1:0,gu.hand,gu.arm);}
+  const flat=gun.parent===camera,hs=set.hand==='left',ar=[gu.arm,gu.arm2,su.arm].filter(Boolean),sv=ar.map(a=>[a.quaternion.clone(),a.scale.clone()]);const ws=[gun.scale.x,saw.scale.x];if(flat){gun.scale.setScalar(1);saw.scale.setScalar(1);gp0.copy(gun.position);if(HV){gun.position.set(.1*(hs?-1:1),-.52,-.1);gun.rotation.set(0,0,0);}rig.updateMatrixWorld(true);HB.g.updateMatrixWorld(true);HV&&S.two?HB.arm(hs?0:1,gu.hin,gu.arm2):HB.arm(hs?0:1,su.hand,su.arm);HB.arm(hs?1:0,gu.hand,gu.arm);}
+  window.__pose?.(H);
   const rt=renderer.getRenderTarget(),en=renderer.xr.enabled,sa=renderer.shadowMap.autoUpdate,uh=ptMat.map(m=>m.uniforms.uH.value);renderer.xr.enabled=false;renderer.shadowMap.autoUpdate=false;for(const m of ptMat)m.uniforms.uH.value=Q.height;
   for(let i=0;i<Math.min(2,mEyes.length);i++){mp.setFromMatrixPosition(mEyes[i].matrixWorld);Q.aim(mp);renderer.setRenderTarget(i?Q.B:Q.A);renderer.clear();renderer.render(scene,Q.cam);}
   renderer.xr.enabled=en;renderer.shadowMap.autoUpdate=sa;ptMat.forEach((m,i)=>m.uniforms.uH.value=uh[i]);renderer.setRenderTarget(rt);
-  if(flat){ar.forEach((a,i)=>{a.quaternion.copy(sv[i][0]);a.scale.copy(sv[i][1]);});HB.arm(0);HB.arm(1);}
+  if(flat){gun.scale.setScalar(ws[0]);gun.position.copy(gp0);saw.scale.setScalar(ws[1]);ar.forEach((a,i)=>{a.quaternion.copy(sv[i][0]);a.scale.copy(sv[i][1]);});HB.arm(0);HB.arm(1);}
   H.visible=false;HB.g.visible=was;for(const o of hid)o.visible=true;Q.show(true);Q.eyes(xr?2:1);}
 const DT=9;
 // keeps the player's head inside the pod wherever they stand in their room: centered at the start, held off the walls after that. Snap turns still pivot on the head.
