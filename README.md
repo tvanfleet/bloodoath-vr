@@ -19,3 +19,12 @@ Two fighters: the Berserker (axe, hand cannon, a furnace heart that must be fed)
 Quest: left stick move, right stick turn, right trigger fire, left trigger rev the axe, swing your arm to cut. A dash, B berserk, X eruption, Y reload.
 
 Files: `sump.js` (the Sump: floors, lifts, pathfinding between floors, baked lamp light), `brute.js` and `brutes.js` (the Sump Brute and his sculpted model), `city.js` (Dead City and the tank), `cathedral.js`, `ravine.js` (Lava Bridge), `post.js` (contact shadows, bloom and sharpening for High graphics on a flat screen), `devroom.js` (dev room), `foes2.js` (dogs, general), `gait.js` (walk and run cycle), `hero.js` (your own body), `cast.js` (their models), `game.js` (rules, input, HUD, co-op rules), `net.js` (co-op connection and your partner's body), `peerjs.min.js` (PeerJS), `skull.js` and `soldier.js` (sculpted models, several detail levels), `art.js` (textures, weapons, enemies, sky), `world.js` (level), `audio.js` (sound and music). Models and music are generated in code. Stone, brick, concrete, metal, mud, tile and wood surfaces (`tx_*.jpg`) are built from CC0 photo scans. Sound effects (`sounds.js`) are layered from public domain recordings, see `CREDITS.md`. Uses three.js 0.160.
+
+## Spectators
+
+Up to four people can watch a game live, on any device, solo or co-op. The player presses **Host a game** and shares the watch link or the code. Viewers open the link, or type the code and press **Watch**.
+
+- The camera follows the player. Drag or use the arrow keys to circle them anywhere on a dome, up to straight overhead. Pinch, scroll or press Q / E to zoom.
+- C switches between following the player's turns and holding an angle. N switches players in co-op.
+- In a headset, the right stick circles in steps and rises, and the left stick zooms.
+- In the game, each viewer is a floating skull with telescope eyes that slide out as they zoom in.
