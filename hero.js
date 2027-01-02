@@ -65,8 +65,8 @@ export function buildHero(M,heavy=false){const RED=heavy?0x5d564d:0x3c0e0c,RED2=
       for(let k=0;k<4;k++)m.push(P(RB(.016,.062,.012,.003),0x0a0a0a,-.048+k*.032,-.1,.14,.1));for(const x of[-.105,.105])for(const y of[.085,-.05,-.125])m.push(rivet(x,y,.139-(y>0?.004:0),.009));
       for(const s of[-1,1])m.push(P(CY(.05,.056,.04,14),C.iron,s*.152,-.01,-.03,0,0,Math.PI/2),P(CY(.03,.03,.02,10),C.ironD,s*.178,-.01,-.03,0,0,Math.PI/2));
       m.push(P(RB(.05,.05,.085,.008),RED2,.075,.17,-.01),P(CY(.017,.017,.02,10),0x0a0f12,.075,.172,.04,Math.PI/2));for(let k=0;k<2;k++)m.push(P(RB(.235,.012,.004,.001),PALE,0,.062+k*.026,.136-k*.004,-.16));e.push(P(RB(.19,.012,.006,.002),0xffffff,0,0,.13));
-    }else{// the kiln helm: red skullcap, an anvil of a brow, a furnace for a jaw with fire behind its bars, bull horns, exhausts swept back from the cheeks
-      const DK=0x3a3735,fire=[];
+    }else{// the kiln helm: red skullcap, an anvil of a brow, a shut iron face, bull horns, exhausts swept back from the cheeks
+      const DK=0x3a3735;
       m.push(P(loft([[.178,.035,.045,.055,-.03],[.163,.088,.092,.11,-.03],[.115,.128,.126,.15,-.03],[.03,.142,.137,.162,-.03],[-.03,.14,.134,.16,-.03]],28),RED),P(loft([[-.02,.145,.128,.163,-.03],[-.1,.143,.12,.158,-.03],[-.175,.122,.102,.138,-.03]],28),DK),P(loft([[-.165,.136,.116,.15,-.03],[-.198,.15,.13,.16,-.03]],28),C.iron));
       // brow and the keel that runs back over the crown
       for(const s of[-1,1]){m.push(P(RB(.138,.05,.075,.012),C.iron,s*.06,.05,.105,0,s*.34,s*.3),P(RB(.14,.012,.084,.004),C.steelD,s*.061,.027,.107,0,s*.34,s*.3),P(RB(.088,.04,.02,.004),0x050303,s*.053,.0,.096,0,s*.34,s*.2));e.push(P(RB(.056,.012,.008,.002),0xffffff,s*.053,-.001,.108,0,s*.34,s*.26));
@@ -74,14 +74,14 @@ export function buildHero(M,heavy=false){const RED=heavy?0x5d564d:0x3c0e0c,RED2=
         const pts=[[.085,-.125,.09],[.142,-.12,.03],[.165,-.06,-.06],[.165,.0,-.14],[.165,.03,-.2]].map(q=>new THREE.Vector3(s*q[0],q[1],q[2])),cv=new THREE.CatmullRomCurve3(pts);m.push(P(new THREE.TubeGeometry(cv,16,.021,9),0x55504a));for(const t of[.3,.55,.8]){const q=cv.getPointAt(t),d=cv.getTangentAt(t),g=CY(.027,.027,.014,12);g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d));m.push(P(g,C.steelD,q.x,q.y,q.z));}{const q=pts[4],d=cv.getTangentAt(1),u=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d),g=CY(.031,.024,.035,12),b=CY(.022,.022,.037,10);g.applyQuaternion(u);b.applyQuaternion(u);m.push(P(g,C.iron,q.x,q.y,q.z),P(b,0x060404,q.x,q.y,q.z));}}
       for(let k=0;k<6;k++){const a=.62-k*.36;m.push(P(RB(.036-k*.002,.03,.072,.008),k?C.ironD:C.iron,0,.025+Math.cos(a)*.15,-.03+Math.sin(a)*.158,a));}
       m.push(P(RB(.034,.085,.05,.01),C.iron,0,-.002,.118,.12),P(RB(.016,.08,.02,.004),C.steelD,0,-.002,.142,.12));
-      // the jaw
-      m.push(P(RB(.17,.03,.085,.01),C.iron,0,-.06,.1,.08),P(RB(.15,.034,.08,.01),C.iron,0,-.168,.088,-.1),P(RB(.125,.1,.03,.006),0x080303,0,-.113,.078));for(const s of[-1,1])m.push(P(RB(.026,.12,.08,.008),DK,s*.073,-.113,.094,0,0,s*-.1));fire.push(P(RB(.112,.084,.006,.002),0xffffff,0,-.113,.096));
-      for(let k=-2;k<=2;k++)m.push(P(RB(.011,.1,.018,.004),C.steelD,k*.0245,-.113,.122-Math.abs(k)*.003));m.push(P(RB(.13,.012,.016,.004),C.iron,0,-.113,.13));
+      // a shut face: two thick plates meeting in a keel, like the bow of a ship, over a heavy chin
+      for(const s of[-1,1]){m.push(P(RB(.1,.125,.03,.01),0x4a4541,s*.042,-.098,.112,.1,s*.62,0),P(RB(.104,.016,.036,.005),C.iron,s*.042,-.038,.119,.1,s*.62,0),P(RB(.1,.034,.04,.009),C.iron,s*.041,-.165,.103,.1,s*.62,0));for(const y of[-.065,-.135])m.push(rivet(s*.07,y,.113+(y+.1)*.1,.008));}
+      m.push(P(RB(.02,.15,.03,.006),C.steelD,0,-.1,.143,.1));
       m.push(P(loft([[.112,.136,.136,.158,-.03],[.082,.146,.144,.166,-.03]],28),C.ironD));for(let k=-5;k<=5;k++){const a=k*.3;m.push(rivet(Math.sin(a)*.15,.097,-.03+Math.cos(a)*.146,.008));}
       // bull horns: out from the temples, then up and forward. Ridged near the root, smooth to the point, ringed with iron
       for(const s of[-1,1]){const cv=new THREE.CatmullRomCurve3([[.115,.085,-.035],[.205,.085,-.05],[.285,.145,-.045],[.305,.25,-.005],[.265,.345,.055]].map(q=>new THREE.Vector3(s*q[0],q[1],q[2]))),N=30,K=12,g=new THREE.TubeGeometry(cv,N,1,K),p=g.attributes.position,c=new THREE.Vector3(),rd=t=>.043*Math.pow(1-t,.72)*(1+.075*Math.max(0,1-t*1.7)*Math.sin(t*95))+.0012;for(let a=0;a<=N;a++){cv.getPointAt(a/N,c);for(let b=0;b<=K;b++){const q=a*(K+1)+b,r=rd(a/N);p.setXYZ(q,c.x+(p.getX(q)-c.x)*r,c.y+(p.getY(q)-c.y)*r,c.z+(p.getZ(q)-c.z)*r);}}g.computeVertexNormals();m.push(P(g,0x75664e));
         for(const[t,w,k]of[[.07,.034,1.22],[.3,.016,1.12],[.52,.012,1.12]]){const q=cv.getPointAt(t),r=rd(t)*k,b=CY(r*.97,r,w,16);b.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),cv.getTangentAt(t)));m.push(P(b,t<.1?C.iron:C.steelD,q.x,q.y,q.z));}}
-      mesh(fire,helm,new THREE.MeshBasicMaterial({color:new THREE.Color(C.ember).multiplyScalar(1.3),fog:false}));helm.userData.k=1.1;}
+      helm.userData.k=1.1;}
     mesh(m,helm);mesh(e,helm,slit);helm.traverse(o=>{o.castShadow=false;o.layers.set(5);});}
   // upper arms, only where real hands can be tracked
   const up=[-1,1].map(s=>{const a=new THREE.Group();mesh([P(CY(.058,.05,.3,14),C.leather,0,-.15,0),P(loft([[-.06,.07,.072,.07],[-.1,.074,.076,.073],[-.2,.066,.068,.066],[-.225,.066,.068,.066]],16),RED),P(loft([[-.215,.07,.072,.07],[-.235,.07,.072,.07]],16),C.iron),P(SP(.078,14,10),C.iron,0,-.3,0)],a);a.visible=false;tor.add(a);return a;});
