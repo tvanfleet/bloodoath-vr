@@ -152,7 +152,7 @@ function leaveDev(){const s=renderer.xr.isPresenting&&renderer.xr.getSession();i
 const mq=new THREE.Quaternion(),mp=V(),FLIP=new THREE.Quaternion(0,1,0,0);let mEyes=[];
 function mirrorPass(xr){if(S.lv!==4||S.mode==='menu'||!HB.helm)return;const Q=W4.mirror;mEyes=xr?renderer.xr.getCamera().cameras:[camera];if(!mEyes.length)return;if(!xr)camera.updateWorldMatrix(true,false);Q.eyes(mEyes.length);Q.eyes(xr?2:1);
   camera.getWorldPosition(mp);if(mp.z<Q.z+.05||fwd.z>.75)return;camera.getWorldQuaternion(mq);const hid=[],hide=o=>{if(o.visible){o.visible=false;hid.push(o);}},H=HB.helm,was=HB.g.visible;
-  for(const o of camera.children)if(o!==gun&&o!==saw)hide(o);hide(dot);hide(lz);Q.show(false);H.position.copy(mp);H.quaternion.copy(mq).multiply(FLIP);H.scale.setScalar(rig.scale.x);H.visible=true;HB.g.visible=true;
+  for(const o of camera.children)if(o!==gun&&o!==saw)hide(o);hide(dot);hide(lz);Q.show(false);H.position.copy(mp);H.quaternion.copy(mq).multiply(FLIP);H.scale.setScalar(rig.scale.x*(H.userData.k||1));H.visible=true;HB.g.visible=true;
   // flat screen: borrow the tracked-hand arm solver for this picture, then put everything back
   const flat=gun.parent===camera,hs=set.hand==='left',ar=[gu.arm,gu.arm2,su.arm].filter(Boolean),sv=ar.map(a=>[a.quaternion.clone(),a.scale.clone()]);if(flat){rig.updateMatrixWorld(true);HB.g.updateMatrixWorld(true);HV&&S.two?HB.arm(hs?0:1,gu.hin,gu.arm2):HB.arm(hs?0:1,su.hand,su.arm);HB.arm(hs?1:0,gu.hand,gu.arm);}
   const rt=renderer.getRenderTarget(),en=renderer.xr.enabled,sa=renderer.shadowMap.autoUpdate,uh=ptMat.map(m=>m.uniforms.uH.value);renderer.xr.enabled=false;renderer.shadowMap.autoUpdate=false;for(const m of ptMat)m.uniforms.uH.value=Q.height;
