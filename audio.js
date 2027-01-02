@@ -24,6 +24,7 @@ export const fx={
   charge(p){play('cock',.6,p);},pin(p){play('cock',.8,p,1.5);},hurt(){play(pick('hurt',2),.85);},beat(){play('beat',1);},reload(){play('reload',.7);},empty(){play('empty',.55);},dash(){play('dash',.7);},
   pick(){play('pick',.6);},ready(){play('ready',.7);},horn(p){play('horn',1.2,p);},roar(){play('roar',1.1);},whistle(p){play('whistle',.9,p);},draw(p){play('draw',1.2,p);},leap(p){play('leap',.6,p);},
   bark(p){play(pick('bark',5),.9,p);if(Math.random()<.5)play(pick('bark',5),.8,p,1,.2+Math.random()*.1);},howl(p){play(pick('howl',2),.9,p,1,0,1.5);},yelp(p){play('yelp',.9,p);},bite(p){play('bite',1,p);play('growl',.6,p);},
+  hiss(p){const w=where(p),v=Math.min(.5,w.g*.8);if(v<.02)return;N(2.6,5200,1900,v,'bandpass',p);N(2.2,9000,4200,v*.5,'highpass',p);N(.35,700,180,v*1.2,'lowpass',p);play(pick('clang',3),.35*w.g,p,.7);},
   step(snow,run){play(pick(snow?'snow':'stone',4),run?.34:.24);}};
 // the axe motor, the wind, and the tank's engine
 export function sawSet(on,rev,bite){if(!axe)return;const t=A.currentTime;axe.g.gain.setTargetAtTime(on?(rev?.42:.05):0,t,.06);axe.s.playbackRate.setTargetAtTime(rev?(bite?.95:1.3):.55,t,.09);axe.f.frequency.setTargetAtTime(rev?(bite?3000:5200):600,t,.08);}

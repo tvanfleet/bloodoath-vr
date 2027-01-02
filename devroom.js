@@ -10,7 +10,7 @@ export function buildDev(scene,M,low){
   const col=(x0,x1,z0,z1,h,o={})=>{const c={minX:x0,maxX:x1,minZ:z0,maxZ:z1,minY:0,maxY:h,active:true,...o};cols.push(c);return c;};
   /* shell */
   const sh=W.peaks=new THREE.Group(),gr=W.ground=new THREE.Group();scene.add(sh,gr);const H=6.6;
-  const stone=new THREE.MeshLambertMaterial({color:new THREE.Color(2.5,2.55,2.65),map:M.wall.map,normalMap:M.wall.normalMap}),b=(w,h,d,x,y,z)=>P(boxUV(w,h,d),W0,x,y,z);
+  const stone=M.sur({color:new THREE.Color(1.5,1.52,1.56),...M.tx('conc')}),b=(w,h,d,x,y,z)=>P(boxUV(w,h,d),W0,x,y,z);
   const walls=new THREE.Mesh(merge([b(.8,H,38,-9.4,H/2,-9.5),b(.8,H,38,13.4,H/2,-9.5),b(24,H,.8,2,H/2,9.4),b(13,H,.8,7,H/2,-28.4),b(10,H,23.4,-4,H/2,-16.85)]),stone);walls.receiveShadow=true;sh.add(walls);
   col(-10.5,-9,-30,11,H);col(13,14.5,-30,11,H);col(-10.5,14.5,9,10.5,H);col(0,14.5,-30,-28,H);col(-10.5,1,-30,-5.15,H);
   const roof=new THREE.Mesh(merge([b(24,.4,39,2,H+.2,-9.5)]),new THREE.MeshLambertMaterial({color:0x8a9299}));sh.add(roof);
