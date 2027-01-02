@@ -144,24 +144,32 @@ export function buildRotary(M){
     P(CY(.05,.05,.17,16),SD,.092,BY-.02,-.17,Math.PI/2),P(CY(.053,.053,.02,16),C.steelD,.092,BY-.02,-.1,Math.PI/2),P(CY(.034,.034,.03,12),C.iron,.092,BY-.02,-.075,Math.PI/2),
     P(CY(.095,.095,.13,22),SB,-.12,BY-.085,-.14,0,0,Math.PI/2),P(CY(.1,.1,.016,22),C.steelD,-.06,BY-.085,-.14,0,0,Math.PI/2),P(CY(.1,.1,.016,22),C.steelD,-.18,BY-.085,-.14,0,0,Math.PI/2),P(CY(.03,.03,.15,10),C.iron,-.12,BY-.085,-.14,0,0,Math.PI/2),
     // carry handle, rear plate, grip
-    ...[-1,1].flatMap(s=>[P(RB(.018,.145,.03,.006),C.iron,s*.083,BY+.137,-.2),P(RB(.03,.03,.06,.008),SD,s*.076,BY+.08,-.2)]),P(CY(.0165,.0165,.18,12),C.leather,0,BY+.195,-.2,0,0,Math.PI/2),P(RB(.11,.12,.03,.012),SD,0,BY,.0),P(RB(.046,.15,.062,.014),C.leather,0,-.075,.03,-.28),P(RB(.014,.05,.07,.005),C.steelD,0,-.035,-.035),
-    // front steady: struts to a bearing ring the barrel turns in
-    P(TO(.062,.011,7,24),C.iron,0,BY,-.66),P(TO(.046,.008,6,22),C.steelD,0,BY,-.66)];
-  g.push(P(RB(.03,.016,.33,.005),SD,0,BY-.068,-.51),P(RB(.02,.03,.03,.005),SD,0,BY-.066,-.65));
+    P(RB(.11,.12,.03,.012),SD,0,BY,.0),
+  ];
   for(let i=0;i<8;i++){const k=i/7,x=-.13+k*.075,y=BY+.005+Math.sin(k*3.14)*.028;g.push(P(CY(.0085,.0085,.062,7),BR,x,y,-.14,Math.PI/2),P(new THREE.ConeGeometry(.0085,.02,7),0x7a4a28,x,y,-.181,-Math.PI/2));}
   for(let i=0;i<10;i++){const q=i*.628;g.push(P(CY(.007,.007,.012,6),BR,-.1815,BY-.085+Math.sin(q)*.07,-.14+Math.cos(q)*.07,0,0,Math.PI/2));}
   for(const s of[-1,1])for(const[y,z]of[[.055,-.05],[-.055,-.05],[.055,-.27],[-.055,-.27]])g.push(bolt(s*.067,BY+y,z,.009,0,Math.PI/2));for(let i=0;i<5;i++)for(const s of[-1,1])g.push(P(RB(.006,.05,.012,.003),0x08090a,s*.067,BY,-.1-i*.028,.25));
+  // everything so far is the core; blow it up to cannon size around the bore, then add what stays at hand scale and the heavy outer plates
+  {const m=new THREE.Matrix4().makeScale(1.45,1.3,1.25).setPosition(0,BY*-.3,0);for(const q of g)q.applyMatrix4(m);}
+  g.push(...[-1,1].flatMap(s=>[P(RB(.024,.15,.04,.007),C.iron,s*.1,BY+.155,-.22),P(RB(.04,.04,.085,.01),SD,s*.1,BY+.105,-.22)]),P(CY(.0165,.0165,.2,12),C.leather,0,BY+.225,-.22,0,0,Math.PI/2),
+    P(RB(.046,.15,.062,.014),C.leather,0,-.075,.03,-.28),P(RB(.014,.05,.07,.005),C.steelD,0,-.035,-.035),
+    // breech block and a stepped collar where the barrel goes in
+    P(CY(.142,.142,.05,24),SB,0,BY,-.485,Math.PI/2),P(CY(.118,.13,.06,24),SD,0,BY,-.535,Math.PI/2),P(CY(.122,.122,.014,24),C.steelD,0,BY,-.566,Math.PI/2),
+    // two bearing rings on a deep lower keel, tied to the breech by side rods
+    ...[-.82,-1.08].flatMap(z=>[P(TO(.103,.019,8,26),C.iron,0,BY,z),P(TO(.082,.01,6,24),C.steelD,0,BY,z),P(RB(.05,.05,.05,.008),SD,0,BY-.115,z)]),P(RB(.055,.034,.66,.008),SB,0,BY-.137,-.78),P(RB(.03,.03,.64,.006),SD,0,BY-.163,-.77),
+    ...[-1,1].flatMap(s=>[P(CY(.011,.011,.6,8),C.steelD,s*.1,BY-.05,-.79,Math.PI/2),P(RB(.03,.12,.27,.01),SB,s*.118,BY+.02,-.21),P(RB(.034,.018,.275,.005),C.iron,s*.118,BY+.085,-.21),P(RB(.034,.018,.275,.005),C.iron,s*.118,BY-.045,-.21)]));
+  for(let i=0;i<8;i++){const q=i*.785+.39;g.push(bolt(Math.cos(q)*.127,BY+Math.sin(q)*.127,-.512,.01,Math.PI/2,0));}
   model.add(new THREE.Mesh(merge(g),T));
   // the barrel. Spiral flutes and an off-round muzzle brake make the spin easy to see
-  const barrel=new THREE.Group();barrel.position.set(0,BY,0);model.add(barrel);const b=[P(CY(.034,.038,.52,18),0x4a5055,0,0,-.62,Math.PI/2),P(CY(.05,.05,.03,16),C.steelD,0,0,-.41,Math.PI/2),P(CY(.047,.041,.05,8),C.iron,0,0,-.86,Math.PI/2),P(CY(.051,.051,.022,8),C.steelD,0,0,-.9,Math.PI/2),P(CY(.024,.024,.008,14),0x030303,0,0,-.913,Math.PI/2)];
+  const barrel=new THREE.Group();barrel.position.set(0,BY,0);model.add(barrel);const bore=new THREE.Group();bore.scale.set(1.85,1.85,1.75);bore.position.z=.14;barrel.add(bore);const b=[P(CY(.034,.038,.52,18),0x4a5055,0,0,-.62,Math.PI/2),P(CY(.05,.05,.03,16),C.steelD,0,0,-.41,Math.PI/2),P(CY(.047,.041,.05,8),C.iron,0,0,-.86,Math.PI/2),P(CY(.051,.051,.022,8),C.steelD,0,0,-.9,Math.PI/2),P(CY(.024,.024,.008,14),0x030303,0,0,-.913,Math.PI/2)];
   for(let k=0;k<3;k++){const p=[];for(let i=0;i<=16;i++){const q=k*2.094+i/16*4.4;p.push(new THREE.Vector3(Math.cos(q)*.0365,Math.sin(q)*.0365,-.43-i/16*.4));}b.push(P(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p),LITE?20:34,.0072,5),k?C.steelD:0xa87a2c));}for(let k=0;k<4;k++)b.push(P(RB(.011,.03,.04,.003),0x060606,Math.cos(k*1.571)*.044,Math.sin(k*1.571)*.044,-.862,0,0,k*1.571+1.571));
-  barrel.add(new THREE.Mesh(merge(b),T));const heat=new THREE.MeshBasicMaterial({...M.add,color:0xff4a12,opacity:0});{const m=new THREE.Mesh(CY(.0385,.0395,.3,16),heat);m.rotation.x=Math.PI/2;m.position.z=-.72;barrel.add(m);}
-  const lamp=new THREE.MeshBasicMaterial({color:0x8fd8ff});model.add(new THREE.Mesh(merge([P(RB(.05,.008,.02,.002),0xffffff,0,BY+.088,-.255),P(RB(.05,.008,.02,.002),0xffffff,0,BY+.088,-.285)]),lamp));
+  bore.add(new THREE.Mesh(merge(b),T));const heat=new THREE.MeshBasicMaterial({...M.add,color:0xff4a12,opacity:0});{const m=new THREE.Mesh(CY(.0385,.0395,.3,16),heat);m.rotation.x=Math.PI/2;m.position.z=-.72;bore.add(m);}
+  const lamp=new THREE.MeshBasicMaterial({color:0x8fd8ff});model.add(new THREE.Mesh(merge([P(RB(.05,.008,.02,.002),0xffffff,0,BY+.118,-.32),P(RB(.05,.008,.02,.002),0xffffff,0,BY+.118,-.35)]),lamp));
   const hand=new THREE.Group(),arm=new THREE.Group(),hm=new THREE.Matrix4().makeRotationX(Math.PI/2-.28).setPosition(0,-.075,.03),hi=hm.clone().invert(),hf=merge(fist([[-.036,-.034,-.05],[-.02,-.034,-.072],[.008,-.035,-.067]].map(p=>new THREE.Vector3(...p).applyMatrix4(hi).toArray())));hf.applyMatrix4(hm);hand.add(new THREE.Mesh(hf,T),arm);arm.position.set(-.04,.052,.012).applyMatrix4(hm);arm.add(new THREE.Mesh(merge(forearm(1)),T));hand.scale.x=-1;model.add(hand);
   // the off hand on the top bar: palm down, thumb to the inside, forearm coming from behind. Outer group mirrors it for left-handers
-  const hold=new THREE.Group(),hin=new THREE.Group(),arm2=new THREE.Group(),tilt=new THREE.Group();hold.position.set(0,BY+.195,-.2);tilt.rotation.x=.16;hin.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0,-1,0),new THREE.Vector3(0,0,1),new THREE.Vector3(-1,0,0)));hin.add(new THREE.Mesh(merge(fist()),T),new THREE.Mesh(merge(gauntlet(1)),T),arm2);arm2.position.set(-.04,.052,.012);arm2.add(new THREE.Mesh(merge(forearm(1)),T));tilt.add(hin);hold.add(tilt);model.add(hold);
-  const c=document.createElement('canvas');c.width=128;c.height=64;const tex=canvasTex(c,true),scr=new THREE.Mesh(new THREE.PlaneGeometry(.07,.035),new THREE.MeshBasicMaterial({map:tex,fog:false}));scr.position.set(0,BY+.083,.018);scr.rotation.x=-.5;model.add(scr);
-  const muzzle=new THREE.Object3D();muzzle.position.set(0,BY,-.93);model.add(muzzle);
+  const hold=new THREE.Group(),hin=new THREE.Group(),arm2=new THREE.Group(),tilt=new THREE.Group();hold.position.set(0,BY+.225,-.22);tilt.rotation.x=.16;hin.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0,-1,0),new THREE.Vector3(0,0,1),new THREE.Vector3(-1,0,0)));hin.add(new THREE.Mesh(merge(fist()),T),new THREE.Mesh(merge(gauntlet(1)),T),arm2);arm2.position.set(-.04,.052,.012);arm2.add(new THREE.Mesh(merge(forearm(1)),T));tilt.add(hin);hold.add(tilt);model.add(hold);
+  const c=document.createElement('canvas');c.width=128;c.height=64;const tex=canvasTex(c,true),scr=new THREE.Mesh(new THREE.PlaneGeometry(.085,.0425),new THREE.MeshBasicMaterial({map:tex,fog:false}));scr.position.set(0,BY+.112,.024);scr.rotation.x=-.5;model.add(scr);
+  const muzzle=new THREE.Object3D();muzzle.position.set(0,BY,-1.48);model.add(muzzle);
   root.userData={model,hand,arm,hold,hin,arm2,muzzle,barrel,heat,lamp,kick:0,shown:'',draw(t){if(t===this.shown)return;this.shown=t;const x=c.getContext('2d');x.fillStyle='#04090c';x.fillRect(0,0,128,64);x.fillStyle='#9fdcff';x.font='700 48px Rajdhani,Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,64,36);tex.needsUpdate=true;}};return root;
 }
 // what the Ironclad has instead of an axe: a slab-knuckled gauntlet over the left fist
