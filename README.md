@@ -8,7 +8,7 @@ An original WebXR berserker shooter. A furnace burns where your heart was, and i
 
 Three levels: the Bone Fortress (pylons, gate, the Castellan), the Dead City (field guns, barricade, a general directing from the hatch of his tank) and the Red Cathedral (kill 50 special units: each spawn has a 30% chance to be one, with double health and a red glow). War dogs roam in packs.
 
-Two fighters: the Berserker (axe, hand cannon, a furnace heart that must be fed) and the Ironclad (a spinning single-barrel rotary gun, a steel gauntlet, and armor instead of a furnace: hits strip it before his health, and the lower it is the slower he moves).
+Two fighters: the Berserker (axe, hand cannon, a furnace heart that must be fed) and the Ironclad (a spinning single-barrel rotary gun that takes both hands: in VR, hold the off-hand grip to take the top handle, a steel gauntlet, and armor instead of a furnace: hits strip it before his health, and the lower it is the slower he moves).
 
 Quest: left stick move, right stick turn, right trigger fire, left trigger rev the axe, swing your arm to cut. A dash, B berserk, X eruption, Y reload.
 
