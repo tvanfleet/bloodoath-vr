@@ -8,6 +8,8 @@ An original WebXR berserker shooter. A furnace burns where your heart was, and i
 
 Three levels: the Bone Fortress (pylons, gate, the Castellan), the Dead City (field guns, barricade, a general directing from the hatch of his tank) and the Red Cathedral (kill 50 special units: each spawn has a 30% chance to be one, with double health and a red glow). War dogs roam in packs.
 
+Two fighters: the Berserker (axe, hand cannon, a furnace heart that must be fed) and the Ironclad (a spinning single-barrel rotary gun, a steel gauntlet, and armor instead of a furnace: hits strip it before his health, and the lower it is the slower he moves).
+
 Quest: left stick move, right stick turn, right trigger fire, left trigger rev the axe, swing your arm to cut. A dash, B berserk, X eruption, Y reload.
 
 Files: `city.js` (level 2 and the tank), `cathedral.js` (level 3), `foes2.js` (dogs, general), `gait.js` (walk and run cycle), `hero.js` (your own body), `cast.js` (their models), `game.js` (rules, input, HUD), `skull.js` and `soldier.js` (sculpted models, several detail levels), `art.js` (textures, weapons, enemies, sky), `world.js` (level), `audio.js` (sound and music). All art and the music are generated in code. Sound effects (`sounds.js`) are layered from public domain recordings, see `CREDITS.md`. Uses three.js 0.160.
