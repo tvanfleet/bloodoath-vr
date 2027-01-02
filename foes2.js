@@ -65,7 +65,7 @@ function tankStep(dt,live,sawing){if(!T)return;const f=T.f;TK.fp&&(()=>{const p=
         fx.cannon(tv);S.shake=Math.max(S.shake,1.1*Math.max(.35,1-d/30));G.buzz('both',1,260);sparks(tv,60,EM,17,.5,.4,0);puff(tv,18,7,2.8,1.8,0x3a3d40,.7);for(let i=0;i<7;i++)spark.emit(tv.x+tv2.x*i*.35,tv.y+tv2.y*i*.35,tv.z+tv2.z*i*.35,0,0,0,.16,6-i*.6,1,C.emberHot,1);puff(V(tv.x,.15,tv.z),14,8,3.4,1.5,0xa9b4bd,.5);
         T.sh={p:tv.clone(),v:tv2.clone(),l:Math.max(1,h-.2)};SH.visible=true;SH.position.copy(tv);SH.lookAt(T.tg);T.cd=R(3,4.6);}}
     else{LZ.visible=false;S.cn=null;if(!T.sh)AR.visible=false;if(T.cd<=0&&Math.abs(er)<.08&&nr>2.5&&T.ent<=0&&f.open<=0){T.aim=T.aimM=half?1.25:1.5;fx.load({x:T.x,z:T.z});}}
-    if(T.mg<=0&&T.aim<=0&&Math.abs(er)<.3&&nr>3){T.mgN=half?18:13;T.mg=R(5,7.5);T.mgS=Math.random()<.5?-1:1;T.mgM=T.mgN;}if(T.mgN>0&&(T.mgT=(T.mgT||0)-dt)<=0){T.mgT=.075;T.mgN--;TK.mg.getWorldPosition(tv);{const w=(T.mgN/T.mgM-.35)*3.4*T.mgS,l=d||1;tv2.set(head.x+dz/l*w+R(-.3,.3),head.y-.4+R(-.3,.3),head.z-dx/l*w+R(-.3,.3)).sub(tv).normalize();}fireBolt(tv,tv2,24,4,.8);sparks(tv,2,EM,3,.12,.1,0);fx.mg(tv);}
+    if(T.mg<=0&&T.aim<=0&&Math.abs(er)<.3&&nr>3){T.mgN=half?18:13;T.mg=R(5,7.5);T.mgS=Math.random()<.5?-1:1;T.mgM=T.mgN;}if(T.mgN>0&&(T.mgT=(T.mgT||0)-dt)<=0){T.mgT=.075;T.mgN--;TK.mg.getWorldPosition(tv);{const w=(T.mgN/T.mgM-.35)*3.4*T.mgS,l=d||1;tv2.set(head.x+dz/l*w+R(-.3,.3),S.ey-.4+R(-.3,.3),head.z-dx/l*w+R(-.3,.3)).sub(tv).normalize();}fireBolt(tv,tv2,24,4,.8);sparks(tv,2,EM,3,.12,.1,0);fx.mg(tv);}
     if(T.or<=0&&f.duck<=0&&f.open<=0&&T.sab<=0){T.or=R(9,13);order(f);}if(T.act&&T.ord<.7){T.act();T.act=null;}
     // crushed by the hull
     if(nr<.5&&Math.abs(T.v)>2.4&&T.hitCD<=0){T.hitCD=1.4;hurt(T.ram>0?34:18,T.x,T.z);shove(T.ram>0?8:4);}
